@@ -3,7 +3,7 @@
 // 用原生 --dsw-alias token，亮/暗主题自动跟随，与其它设置项同源）。
 // 凭据只在宿主那边读写（加密、不回显）；本组件只把用户填的表 POST 过去。
 // 密码框永远从空开始（不预填打码值，避免追加污染），留空提交 = 沿用已存值。
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   PageTitle, Intro, Card, Field, TextInput, TextArea, Actions, StatusLine, Rows,
   SETTINGS_CSS, mountStyle, registerPage,
@@ -39,9 +39,9 @@ export function apply(ctx) {
   // 成对注册到 DSH 原生槽：导轨图标（sidebar.panellist）+ 中央面板（main）。
   registerPage(ctx, {
     id: 'yonkik-wiki',
-    label: 'YONKIK 知识库',
+    workbench: true,
     order: 90,
-    icon: size => <BookGlyph size={size} />,
+    label: 'YONKIK 知识库',
     render: () => <WikiPage />,
   })
 }
@@ -158,7 +158,7 @@ async function wikiApi(site) {
   return p
 }
 
-const WIKI_TABS = [['sites', '站点'], ['playbook', 'Playbook'], ['sso', 'SSO 家族'], ['scripts', '脚本'], ['memory', 'MEMORY']]
+const WIKI_TABS = [['sites', '站点'], ['playbook', 'Playbook'], ['sso', '登录方式'], ['scripts', '脚本'], ['memory', '参考笔记']]
 
 const MARKDOWN_LABELS = { code: { copyLabel: '复制', copiedLabel: '已复制' }, footnotes: '注释' }
 
@@ -180,60 +180,116 @@ class MarkdownSafe extends React.Component {
   }
 }
 
+const SITE_NAMES = new Map([
+  ['courses.zju.edu.cn', '学在浙大'], ['zdbk.zju.edu.cn', '本科教务网'],
+  ['chat.zju.edu.cn', '苏迪'], ['booking.lib.zju.edu.cn', '图书馆预约'],
+  ['classroom.zju.edu.cn', '智云课堂'], ['yjsy.zju.edu.cn', '研究生院'],
+  ['pintia.cn', 'PTA 拼题 A'], ['sztz.zju.edu.cn', '素质拓展平台'],
+])
+
+function plainPreview(value) {
+  return String(value ?? '')
+    .replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|__|~~|\x60/g, '')
+    .replace(/\s+/g, ' ').trim()
+}
+
 function WikiPage() {
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('')
   const [tab, setTab] = useState('sites')
   const [data, setData] = useState(null)
   const [site, setSite] = useState(null)
+  const [returnTab, setReturnTab] = useState('sites')
+  const request = useRef(0)
   const [err, setErr] = useState(null)
   const load = useCallback(async () => { try { setData(await wikiApi()) } catch (e) { setErr(e.message) } }, [])
   useEffect(() => { load() }, [load])
-  const openSite = async (key) => { try { setSite(await wikiApi(key)); setTab('site') } catch (e) { setErr(e.message) } }
+  const selectTab = (next) => { request.current++; setTab(next); setSite(null); if (data) setErr(null) }
+  const openSite = async (key) => {
+    const id = ++request.current
+    setErr(null)
+    try {
+      const record = await wikiApi(key)
+      if (id !== request.current) return
+      setReturnTab(tab); setSite(record); setTab('site')
+    } catch (e) { if (id === request.current) setErr(e.message) }
+  }
   const sites = Object.entries(data?.index?.sites ?? {})
+  const entries = sites.map(([key, v]) => ({
+    key,
+    title: plainPreview(v.name || v.title || SITE_NAMES.get(key) || key),
+    preview: plainPreview(v.summary || v.signals?.label),
+    status: v.status || 'unknown',
+  }))
+  const statuses = [...new Set(entries.map(entry => entry.status))].sort()
+  const term = query.trim().toLowerCase()
+  const visible = entries.filter(entry => (!status || entry.status === status) &&
+    [entry.key, entry.title, entry.preview].some(value => value.toLowerCase().includes(term)))
   const doneCount = sites.filter(([, v]) => v.status === 'done').length
   return (
     <div className="zw-yonkik-wiki">
-      <h2>YONKIK 知识库</h2>
-      <div className="zw-ykw-root">记忆根 {data?.root ?? '…'} ｜ 站点 {sites.length}（已探 {doneCount}）｜ 脚本 {data?.scripts?.length ?? 0}</div>
+      <header className="zw-ykw-header">
+        <div>
+          <h2>YONKIK 知识库</h2>
+          <div className="zw-ykw-root">{data ? `${sites.length} 个站点 · 已探 ${doneCount}` : '校园站点目录'}</div>
+        </div>
+        {data?.root && <details className="zw-ykw-info">
+          <summary>存储信息</summary>
+          <div className="zw-ykw-root">记忆根：{data.root}<br />脚本：{data.scripts?.length ?? 0}</div>
+        </details>}
+      </header>
       {err && <Intro>{err}</Intro>}
       <div className="zw-ykw-tabs">
         {WIKI_TABS.map(([id, label]) => (
-          <button key={id} type="button" data-active={tab === id ? '' : undefined} onClick={() => { setTab(id); if (id !== 'site') setSite(null) }}>{label}</button>
+          <button key={id} type="button" data-active={tab === id ? '' : undefined} aria-pressed={tab === id} onClick={() => selectTab(id)}>{label}</button>
         ))}
       </div>
       {tab === 'sites' && (
-        <div className="zw-ykw-list">
-          {sites.map(([key, v]) => (
-            <div key={key} className="zw-ykw-site" onClick={() => openSite(key)}>
-              <span className="zw-ykw-badge" data-status={v.status}>{v.status}</span>
-              <span className="zw-ykw-site-name">{key}</span>
-              <span className="zw-ykw-site-label">{v.signals?.label ?? v.summary ?? ''}</span>
-            </div>
-          ))}
-        </div>
+        <section aria-label="站点目录">
+          <div className="zw-ykw-tools">
+            <input type="search" aria-label="搜索站点" placeholder="搜索站点名称、域名或摘要" value={query} onChange={e => setQuery(e.target.value)} />
+            <select aria-label="站点状态" value={status} onChange={e => setStatus(e.target.value)}>
+              <option value="">全部状态</option>
+              {statuses.map(value => <option key={value} value={value}>{value}</option>)}
+            </select>
+            <span className="zw-ykw-root" role="status">{data ? `显示 ${visible.length} / ${sites.length} 个站点` : err ? '加载失败' : '正在加载…'}</span>
+          </div>
+          <div className="zw-ykw-list">
+            {visible.map(({ key, title, preview, status }) => (
+              <button key={key} type="button" className="zw-ykw-site" onClick={() => openSite(key)} aria-label={title === key ? key : `${title}（${key}）`}>
+                <span className="zw-ykw-identity"><strong>{title}</strong>{title !== key && <span>{key}</span>}</span>
+                <span className="zw-ykw-site-label">{preview || '—'}</span>
+                <span className="zw-ykw-badge" data-status={status}>{status}</span>
+              </button>
+            ))}
+            {data && !visible.length && <p className="zw-ykw-root">{sites.length ? '没有符合条件的站点。' : '暂无站点记录。'}</p>}
+          </div>
+        </section>
       )}
-      {tab === 'site' && site && <SiteDetail site={site} onBack={() => { setSite(null); setTab('sites') }} />}
-      {tab === 'playbook' && <div className="zw-ykw-md"><MarkdownSafe text={data?.playbook ?? ''} /></div>}
-      {tab === 'sso' && <SsoView sso={data?.sso} />}
-      {tab === 'scripts' && (
-        <table className="zw-ykw-table">
-          <thead><tr><th>脚本</th><th>位置</th></tr></thead>
-          <tbody>{(data?.scripts ?? []).map(s => <tr key={s}><td>{s}</td><td>~/.yonkik/scripts/</td></tr>)}</tbody>
-        </table>
-      )}
-      {tab === 'memory' && <div className="zw-ykw-md"><MarkdownSafe text={data?.memory ?? ''} /></div>}
+      {tab === 'site' && site && <SiteDetail site={site} returnTab={returnTab} login={loginForSite(data?.sso, site.key)} onLogin={() => selectTab('sso')} onBack={() => selectTab(returnTab)} />}
+      {tab === 'playbook' && <Playbook text={data?.playbook} loaded={!!data} error={err} onNavigate={selectTab} />}
+      {tab === 'sso' && <SsoView sso={data?.sso} loaded={!!data} error={err} entries={entries} onOpenSite={openSite} />}
+      {tab === 'scripts' && <ScriptsView scripts={data?.scripts} loaded={!!data} error={err} />}
+      {tab === 'memory' && <section className="zw-ykw-reader">
+        <h2>参考笔记</h2>
+        <p className="zw-ykw-root">这里记录 YONKIK 的历史观察，不是个人助手记忆。过去的验证结果不保证现在仍适用。</p>
+        <ReferenceDocument text={data?.memory} loaded={!!data} error={err} empty="暂无参考笔记。" />
+      </section>}
     </div>
   )
 }
 
-function SiteDetail({ site, onBack }) {
+function SiteDetail({ site, returnTab, login, onLogin, onBack }) {
   const ep = site.endpoints ?? {}
   const verified = ep.verified ?? []
   const unverified = ep.unverified ?? []
   return (
     <div className="zw-ykw-section">
-      <button type="button" className="zw-ykw-back" onClick={onBack}>← 返回站点列表</button>
+      <button type="button" className="zw-ykw-back" onClick={onBack}>← {returnTab === 'sso' ? '返回登录方式' : '返回站点列表'}</button>
       <h2>{site.key}</h2>
       {site.site && <div className="zw-ykw-root">origin {site.site.origin} ｜ API {site.site.apiUrl ?? '—'} ｜ 限流 {site.site.rateLimit?.minIntervalMs ?? '?'}ms ｜ 鉴权 {site.site.auth?.type ?? '—'}</div>}
+      <div className="zw-ykw-root">登录方式：{login ?? site.site?.auth?.type ?? '暂无记录'}{login && <> · <button type="button" className="zw-ykw-link" onClick={onLogin}>查看登录目录</button></>}</div>
       {site.wiki && <div className="zw-ykw-md"><MarkdownSafe text={site.wiki} /></div>}
       {verified.length > 0 && <>
         <div className="zw-ykw-h3">已验证接口（{verified.length}）</div>
@@ -258,17 +314,100 @@ function SiteDetail({ site, onBack }) {
   )
 }
 
-function SsoView({ sso }) {
-  const families = Object.entries(sso?.families ?? {})
-  if (!families.length) return <Intro>暂无 SSO 家族记录。</Intro>
-  return (
-    <div className="zw-ykw-section">
-      {families.map(([id, f]) => (
-        <Card key={id} title={id} detail={f.idp} defaultOpen>
-          <div className="zw-ykw-root">凭据键 {f.credentialKey} ｜ 成员 {(f.members ?? []).join('、')}</div>
-          {f.evidence && <Intro>{f.evidence}</Intro>}
-        </Card>
-      ))}
+function EmptyReference({ loaded, error, children }) {
+  return <p className="zw-ykw-empty" role="status">{loaded ? children : error ? '加载失败。' : '正在加载…'}</p>
+}
+
+function ReferenceDocument({ text, loaded, error, empty }) {
+  const article = useRef(null)
+  const [headings, setHeadings] = useState([])
+  useEffect(() => {
+    setHeadings(Array.from(article.current?.querySelectorAll('h2, h3') ?? [])
+      .filter(node => !node.closest('blockquote') && node.textContent.trim()))
+  }, [text])
+  if (!text?.trim()) return <EmptyReference loaded={loaded} error={error}>{empty}</EmptyReference>
+  return <>
+    {headings.length > 0 && <details className="zw-ykw-outline">
+      <summary>本页目录（{headings.length} 节）</summary>
+      <ul>{headings.map((node, i) => <li key={i} data-level={node.tagName}>
+        <button type="button" className="zw-ykw-link" onClick={() => {
+          node.tabIndex = -1; node.focus({ preventScroll: true }); node.scrollIntoView({ block: 'start' })
+        }}>{node.textContent}</button>
+      </li>)}</ul>
+    </details>}
+    <article ref={article} className="zw-ykw-md zw-ykw-document"><MarkdownSafe key={text} text={text} /></article>
+  </>
+}
+
+function Playbook({ text, loaded, error, onNavigate }) {
+  return <section className="zw-ykw-reader">
+    <h2>从这里开始</h2>
+    <p className="zw-ykw-root">按你要解决的问题选择入口，或继续阅读下方的完整手册。</p>
+    <div className="zw-ykw-start">
+      {[
+        ['sites', '找一个站点', '按名称或域名搜索，打开站点档案。'],
+        ['sso', '查登录方式', '区分统一身份认证和站点独立账号。'],
+        ['memory', '读历史记录', '回顾过去的观察，了解结论的适用范围。'],
+      ].map(([tab, title, description]) => <button type="button" key={tab} onClick={() => onNavigate(tab)}>
+        <strong>{title} <span aria-hidden="true">↗</span></strong><span>{description}</span>
+      </button>)}
     </div>
-  )
+    <h2>完整手册</h2>
+    <ReferenceDocument text={text} loaded={loaded} error={error} empty="暂无 Playbook 文档。" />
+  </section>
+}
+
+const LOGIN_NAMES = new Map([
+  ['zjuam-form', '浙大统一身份认证 · CAS 表单'],
+  ['zjuam-cas-oauth2', '浙大统一身份认证 · OAuth 2.0'],
+  ['identity-keycloak', '浙大统一身份认证 · Keycloak'],
+])
+const providerName = (id, family) => LOGIN_NAMES.get(id) || family.name || family.idp || id
+
+function loginForSite(sso, key) {
+  const groups = Object.entries(sso?.families ?? {}).filter(([, family]) => family.members?.includes(key))
+  if (groups.length) return groups.map(([id, family]) => providerName(id, family)).join(' / ')
+  return sso?.independent?.[key]?.auth ? '站点独立账号' : null
+}
+
+function SsoView({ sso, loaded, error, entries, onOpenSite }) {
+  const families = Object.entries(sso?.families ?? {})
+  const independent = Object.entries(sso?.independent ?? {}).filter(([, item]) => item?.auth)
+  const names = new Map(entries.map(({ key, title }) => [key, title]))
+  const member = (key) => names.has(key)
+    ? <button type="button" className="zw-ykw-link" onClick={() => onOpenSite(key)}>{names.get(key)}</button>
+    : <span>{SITE_NAMES.get(key) || key}</span>
+  return <section className="zw-ykw-reader">
+    <h2>站点登录方式</h2>
+    <p className="zw-ykw-root">按登录服务查看站点。可点击的站点有对应档案；这里只展示已有记录，不发起登录。</p>
+    {!families.length && !independent.length && <EmptyReference loaded={loaded} error={error}>暂无登录记录。</EmptyReference>}
+    {families.map(([id, family]) => <div className="zw-ykw-provider" key={id}>
+      <h3>{providerName(id, family)}</h3>
+      <p className="zw-ykw-root">{[family.idp, (family.members?.length ?? 0) + ' 个站点'].filter(Boolean).join(' · ')}</p>
+      <ul>{(family.members ?? []).map(key => <li key={key}>{member(key)}</li>)}</ul>
+      <details className="zw-ykw-outline"><summary>技术参考</summary>
+        <p className="zw-ykw-root">{id}{family.credentialKey && <> · 凭据键：{family.credentialKey}</>}</p>
+        {family.evidence && <p className="zw-ykw-root">{family.evidence}</p>}
+      </details>
+    </div>)}
+    {independent.length > 0 && <div className="zw-ykw-provider">
+      <h3>站点独立账号</h3>
+      <ul>{independent.map(([key]) => <li key={key}>{member(key)}</li>)}</ul>
+    </div>}
+  </section>
+}
+
+function ScriptsView({ scripts = [], loaded, error }) {
+  return <section className="zw-ykw-reader">
+    <h2>脚本清单</h2>
+    <p className="zw-ykw-root">记忆根下 scripts/ 中的共享脚本。此处只显示清单，不运行脚本。</p>
+    {!scripts.length ? <EmptyReference loaded={loaded} error={error}>暂无共享脚本。站点专用脚本可在对应站点档案中查看。</EmptyReference> :
+      <table className="zw-ykw-table zw-ykw-inventory">
+        <thead><tr><th scope="col">脚本</th><th scope="col">用途</th></tr></thead>
+        <tbody>{scripts.map(item => {
+          const name = typeof item === 'string' ? item : item.name
+          return <tr key={name}><td><code>{name}</code></td><td>{item.purpose || '未记录'}</td></tr>
+        })}</tbody>
+      </table>}
+  </section>
 }
