@@ -222,7 +222,11 @@ export function VideoPanel({ state, seek = null }) {
     [state.result?.sentences, state.content?.subtitles?.items],
   );
   const subtitles = track.lines;
-  const videoUrl = safeMedia(lesson?.videoUrl);
+  const [replayFailure, setReplayFailure] = useState(null);
+  const directVideoUrl = safeMedia(lesson?.videoUrl);
+  const videoUrl = directVideoUrl && /^https?:\/\/(?:video|resource)\.cmc\.zju\.edu\.cn\//i.test(directVideoUrl)
+    ? '/zw-live/replay?u=' + encodeURIComponent(directVideoUrl.replace(/^http:/i, 'https:'))
+    : directVideoUrl;
   /**
    * 主视图放什么：`'video'` 或 `'ppt'`。
    *
@@ -670,12 +674,36 @@ export function VideoPanel({ state, seek = null }) {
         <HlsVideo
           ref={videoRef}
           src={videoUrl}
+          onLoadedMetadata={() => setReplayFailure(null)}
+          onError={event => {
+            const code = event.currentTarget.error?.code;
+            if (code) setReplayFailure({ source: videoUrl, code });
+          }}
+          onHlsFailure={code => setReplayFailure({ source: videoUrl, code })}
           className="zws-video-media"
           preload="metadata"
           controlsList="nofullscreen"
           /* 自绘控制条接管时关掉原生；`USE_CUSTOM_CONTROLS = false` 时回到原生。 */
           controls={!USE_CUSTOM_CONTROLS}
         />
+        {replayFailure?.source === videoUrl && <div role="status" style={{position:'absolute', top:12, left:12, right:12, zIndex:8, padding:8, background:'var(--zw-surface)', color:'var(--zw-text)'}}>
+          回放失败 · {videoUrl.startsWith('/zw-live/replay?') ? '配置为本机代理' : '未使用本机代理'} · {new URL(directVideoUrl).hostname} · {replayFailure.code}
+          {videoUrl.startsWith('/zw-live/replay?') && <button type="button" onClick={async () => {
+            let diagnostic;
+            try {
+              const response = await fetch(videoUrl, { headers: { Range: 'bytes=0-63' }, cache: 'no-store', signal: AbortSignal.timeout(25000) });
+              const type = response.headers.get('content-type')?.split(';')[0];
+              const payload = !response.ok && type === 'application/json' ? await response.json().catch(() => null) : null;
+              if (!payload) await response.body?.cancel().catch(() => {});
+              const upstream = Number(payload?.upstreamStatus ?? response.headers.get('x-zw-upstream-status'));
+              diagnostic = ['代理 HTTP ' + response.status, /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(type ?? '') ? type : null,
+                upstream >= 100 && upstream <= 599 ? '上游 HTTP ' + upstream : null,
+                response.headers.get('content-range') ? '支持分段' : null].filter(Boolean).join(' · ');
+            } catch { diagnostic = '无法取得代理响应'; }
+            setReplayFailure(previous => previous?.source === videoUrl ? { ...previous, diagnostic } : previous);
+          }}>检查代理响应</button>}
+          {replayFailure.diagnostic && <div>{replayFailure.diagnostic}</div>}
+        </div>}
         {/* 当前知识点：贴在画面**上部**，与底部的字幕分开。
             它是比主线/支线高一级的层级（来自讲义的知识树），所以位置也在更高处：
             用户在画面上看到的纵向顺序就是层级顺序。
