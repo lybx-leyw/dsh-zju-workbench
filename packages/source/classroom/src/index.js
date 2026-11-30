@@ -170,7 +170,7 @@ export async function apply(ctx, config = {}) {
   let removeDataRoute = null;
   if (typeof ctx.inject === 'function') {
     removeRoutes = ctx.inject(['webServer'], (scope) => scope.effect(() => {
-      const handler = createStreamHandler({ log: event => ctx.logger?.debug?.(`zw: live ${JSON.stringify(event)}`) });
+      const handler = createStreamHandler({ replayFetch: fetcher, replayIdentity: async () => ({ userId: String((await source.getCurrentUser({ connect: false }))?.id ?? ''), tenantId: '112' }), log: event => ctx.logger?.debug?.(`zw: live ${JSON.stringify(event)}`) });
       const dispose = scope.webServer.register({ kind: 'prefix', path: STREAM_ROUTE_PREFIX, handler });
       ctx.logger?.info?.(`zw: 直播流转发 ${STREAM_ROUTE_PREFIX}`);
       return dispose;

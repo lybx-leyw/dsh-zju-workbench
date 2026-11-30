@@ -69,6 +69,12 @@ const MAX_TARGET_URL_LENGTH = 4096;
  */
 const ALLOWED_HOST = /\.zju\.edu\.cn$/i;
 
+/** 回放允许的媒体主机（精确名单）：只接受智云明确的两个媒体域。 */
+const REPLAY_HOSTS = Object.freeze(['video.cmc.zju.edu.cn', 'resource.cmc.zju.edu.cn']);
+
+/** 回放可跟随的重定向跳数；签名地址偶尔会 302 到同域的另一条路径。 */
+const REPLAY_MAX_REDIRECTS = 3;
+
 /**
  * 固定的上游请求头。
  *
@@ -135,10 +141,10 @@ function isPlaylist(contentType, target) {
  * 重新过一遍 `checkTarget`）。这里若某行解析失败（畸形内容），就原样保留 ——
  * 让它在下游暴露成 403/400，比在改写阶段静默丢掉一行更容易查。
  */
-export function rewritePlaylist(text, target) {
+export function rewritePlaylist(text, target, relay = buildUrl) {
   const rewrite = (value) => {
     try {
-      return buildUrl(new URL(value, target));
+      return relay(new URL(value, target));
     } catch {
       return value;
     }
@@ -203,9 +209,60 @@ export function checkTarget(raw) {
  * @param {Function} [options.log] 诊断回调，收到安全元数据对象（绝不含 query）。
  * @param {number} [options.timeoutMs] 上游超时；超时回 504。
  */
-export function createStreamHandler({ fetch = globalThis.fetch, log = () => {}, timeoutMs = 20000 } = {}) {
+/**
+ * 回放跟随 302：签名地址偶尔会跳到同域的另一条路径。逐跳校验目标主机，
+ * 只允许 https + 精确媒体域，跳数封顶；不合规的一跳保留原响应，交给调用方
+ * 的 !response.ok 分支收敛成 502 并留下状态码。
+ *
+ * @param response - 首跳响应。
+ * @param url - 首跳请求的地址。
+ * @param fetchImpl - 共享出口的 fetch。
+ * @param init - 与首跳相同的请求选项。
+ * @returns 最终响应。
+ */
+async function followReplayRedirects(response, url, fetchImpl, init) {
+  let current = response;
+  let location = url;
+  for (let hop = 0; hop < REPLAY_MAX_REDIRECTS && current.status >= 300 && current.status < 400; hop += 1) {
+    const target = current.headers.get('location');
+    await current.body?.cancel().catch(() => {});
+    if (!target) break;
+    let next;
+    try { next = new URL(target, location); } catch { break; }
+    if (next.protocol !== 'https:' || next.port || !REPLAY_HOSTS.includes(next.hostname)) break;
+    location = next.href;
+    current = await fetchImpl(location, init);
+  }
+  return current;
+}
+
+import { createHash } from 'node:crypto';
+
+/**
+ * 给资源 CDN 的回放地址补播放签名。
+ *
+ * 资源域（resource.cmc）对 mp4 开了播放鉴权：不带签名一律 403，而同目录的 jpg/webp
+ * 不需要。前端在拿到地址后再拼 `t=<用户标识>-<秒级时间戳>-<md5>`，其中 md5 的输入是
+ * `pathname + 用户标识 + 租户 + 时间戳`。签名只加在 query 上，路径不变。
+ *
+ * @param url - 逻辑回放地址（https）。
+ * @param userId - 用户标识（课堂会话里的 id）。
+ * @param tenantId - 租户标识，紫金港为 112。
+ * @param nowSec - 可选的时间戳，测试用。
+ * @returns 带 `t=` 的地址。
+ */
+function signReplayUrl(url, userId, tenantId, nowSec = Math.floor(Date.now() / 1000)) {
+  const pathname = new URL(url).pathname;
+  const signature = createHash('md5').update(pathname + userId + tenantId + nowSec).digest('hex');
+  const separator = url.includes('?') ? '&' : '?';
+  return `${url}${separator}t=${encodeURIComponent(`${userId}-${nowSec}-${signature}`)}`;
+}
+
+export { signReplayUrl };
+
+export function createStreamHandler({ fetch = globalThis.fetch, replayFetch = fetch, replayIdentity = null, log = () => {}, timeoutMs = 20000 } = {}) {
   /** `/zw-live/hls` 与 `/zw-live/status` 的实现。 */
-  async function dispatch(res, url, kind) {
+  async function dispatch(req, res, url, kind) {
     if (kind === 'status') {
       sendJson(res, 200, {
         ok: true,
@@ -229,6 +286,13 @@ export function createStreamHandler({ fetch = globalThis.fetch, log = () => {}, 
     }
 
     const target = check.url;
+    const replay = kind === 'replay';
+    if (replay && (!REPLAY_HOSTS.includes(target.hostname) || target.port)) {
+      sendJson(res, 403, { ok: false, error: 'replay host not allowed' });
+      return;
+    }
+    const range = replay && typeof req.headers?.range === 'string' && /^bytes=(?:\d+-\d*|-\d+)$/.test(req.headers.range)
+      ? req.headers.range : null;
     const started = Date.now();
     let bytes = 0;
     let settled = false;
@@ -262,10 +326,18 @@ export function createStreamHandler({ fetch = globalThis.fetch, log = () => {}, 
     try {
       let response;
       try {
-        response = await fetch(target.href, {
+        // 资源域 mp4 开了播放鉴权：请求前按前端同一算法补 t= 签名。
+        let replayTarget = target.href;
+        if (replay && replayIdentity) {
+          try {
+            const identity = await replayIdentity();
+            if (identity?.userId) replayTarget = signReplayUrl(target.href, identity.userId, identity.tenantId ?? '112');
+          } catch (error) { log({ kind, host: target.hostname, path: null, bytes: 0, ms: 0, status: 0, reason: 'identity unavailable' }); }
+        }
+        response = await (replay ? replayFetch : fetch)(replayTarget, {
           method: 'GET',
           // 不透传任何入站头。上游只看得到下面这三个常量头。
-          headers: { ...UPSTREAM_HEADERS },
+          headers: { ...UPSTREAM_HEADERS, ...(range ? { Range: range, 'Accept-Encoding': 'identity' } : {}) },
           // 不跟随重定向：见文件头「安全姿态」。这里多解释一句为什么这对播放
           // 不是问题 —— 智云 CDN 给的是**已签名**的直链，不靠跳转拿地址；万一
           // 真回了 3xx，下面的 `!response.ok` 分支会把它收敛成 502 并留日志，
@@ -273,6 +345,7 @@ export function createStreamHandler({ fetch = globalThis.fetch, log = () => {}, 
           redirect: 'manual',
           signal: AbortSignal.any([client.signal, timeout.signal]),
         });
+        if (replay) response = await followReplayRedirects(response, replayTarget, replayFetch, { method: 'GET', headers: { ...UPSTREAM_HEADERS, ...(range ? { Range: range, 'Accept-Encoding': 'identity' } : {}) }, redirect: 'manual', signal: AbortSignal.any([client.signal, timeout.signal]) });
       } catch (error) {
         stopTimer();
         // 浏览器已经走了：响应写不出去，也就不必留日志噪声。
@@ -302,12 +375,18 @@ export function createStreamHandler({ fetch = globalThis.fetch, log = () => {}, 
         return;
       }
 
+      if (replay && /html|javascript|xml/i.test(contentType)) {
+        await response.body?.cancel().catch(() => {});
+        settle(502, 'upstream did not return media');
+        sendJson(res, 502, { ok: false, error: 'upstream did not return media' });
+        return;
+      }
       if (isPlaylist(contentType, target)) {
         // 清单只有几 KB，整份读完再改写。这里**不能**流式改写：一个 `URI="…"`
         // 可能跨 chunk 边界，逐块替换会把地址切坏。
         const raw = await response.text();
         stopTimer();
-        const rewritten = rewritePlaylist(raw, target);
+        const rewritten = rewritePlaylist(raw, target, replay ? value => `${STREAM_ROUTE_PREFIX}/replay?u=${encodeURIComponent(value)}` : buildUrl);
         bytes = Buffer.byteLength(rewritten);
         res.writeHead(200, {
           // 固定成标准 HLS 类型，不回传上游那个变体（有些网关给的是
@@ -328,7 +407,17 @@ export function createStreamHandler({ fetch = globalThis.fetch, log = () => {}, 
       // 头已经拿到，超时的使命结束：直播分片本来就允许慢（长连接是正常的），
       // 再用 20 秒去卡整段传输会把慢网用户直接踢掉。此后由 client 关闭决定生死。
       stopTimer();
-      res.writeHead(200, {
+      const byteHeaders = {};
+      if (replay && !response.headers.get('content-encoding')) {
+        for (const key of ['accept-ranges', 'content-range', 'content-length']) {
+          const value = response.headers.get(key);
+          if (value) byteHeaders[key] = value;
+        }
+      }
+      res.writeHead(replay ? response.status : 200, {
+        ...byteHeaders,
+        'x-content-type-options': 'nosniff',
+        ...(replay ? { 'x-zw-upstream-status': String(response.status) } : {}),
         // content-type 只透这一个；缺省按 ts 分片补 `video/mp2t`。
         'content-type': contentType || 'video/mp2t',
         'cache-control': 'no-store',
@@ -367,7 +456,7 @@ export function createStreamHandler({ fetch = globalThis.fetch, log = () => {}, 
   return async function handler(req, res) {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const sub = url.pathname.slice(STREAM_ROUTE_PREFIX.length);
-    const kind = sub === '/hls' ? 'hls' : sub === '/status' ? 'status' : 'unknown';
+    const kind = sub === '/hls' ? 'hls' : sub === '/replay' ? 'replay' : sub === '/status' ? 'status' : 'unknown';
     try {
       // 只服务 GET：这个端点没有任何写操作。用 405 而不是落到 404，免得排查时
       // 误以为路由没挂上。
@@ -375,8 +464,8 @@ export function createStreamHandler({ fetch = globalThis.fetch, log = () => {}, 
         sendJson(res, 405, { ok: false, error: 'method not allowed' }, { allow: 'GET' });
         return;
       }
-      if (sub === '/status' || sub === '/hls') {
-        await dispatch(res, url, kind);
+      if (kind !== 'unknown') {
+        await dispatch(req, res, url, kind);
         return;
       }
       sendJson(res, 404, { ok: false, error: `not found: ${url.pathname}` });

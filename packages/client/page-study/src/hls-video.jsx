@@ -1,4 +1,4 @@
-﻿// HLS 直播的 `<video>`：一处接线，两个面板共用。
+// HLS 直播的 `<video>`：一处接线，两个面板共用。
 //
 // # 为什么是组件而不是在两处各写一遍 useEffect
 //
@@ -24,7 +24,7 @@ import { attach, isHlsUrl, needsHlsJs } from './hls.js';
  *                   必须能摸到真正的 `<video>` 元素；只在组件内部 ref 会让
  *                   它拿不到节点。两条 ref 都指向同一个元素。
  */
-export const HlsVideo = React.forwardRef(function HlsVideo({ src, live = false, className, ...rest }, forwarded) {
+export const HlsVideo = React.forwardRef(function HlsVideo({ src, live = false, className, onHlsFailure, ...rest }, forwarded) {
   const ref = useRef(null);
   // 挂 hls.js 失败时把地址退回给浏览器原生试一次。用 state 而不是直接改 DOM，
   // 是为了让「有没有走降级」体现在渲染结果里，而不是一个看不见的隐式副作用。
@@ -65,7 +65,12 @@ export const HlsVideo = React.forwardRef(function HlsVideo({ src, live = false, 
     // 不直接 `video.src = target`：Chrome 会把 m3u8 当成不认识的类型静默失败。
     // 先清掉 src，避免上一次降级留下的地址与 MSE 抢同一个元素。
     video.removeAttribute('src');
-    void attach(target, video, { onFatal: () => { if (!disposed) setFallback(target); } })
+    void attach(target, video, { onFatal: data => {
+      if (disposed) return;
+      const status = Number(data?.response?.code);
+      onHlsFailure?.(Number.isInteger(status) && status >= 100 && status <= 599 ? 'HLS HTTP ' + status : 'HLS 播放错误');
+      setFallback(target);
+    } })
       .then((destroy) => {
         // 组件可能在 import 还没回来时就卸载了：这时候必须立刻拆掉，
         // 否则那个 Hls 实例会挂在一个已经不在文档里的元素上继续拉流。

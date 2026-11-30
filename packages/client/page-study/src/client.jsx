@@ -26,9 +26,8 @@ export function apply(ctx) {
     // 成对注册到 DSH 原生槽：导轨图标（sidebar.panellist）+ 中央面板（main）。
     registerPage(scope, {
       id: 'study',
-      order: 30,
-      // 导轨图标：ui-shared 的统一描边集，与内建页同源同风格。
-      icon: size => <Icon name="book" size={size}/>,
+      workbench: true,
+      order: 10,
       label: '学习',
       render: () => <Study controller={scope.zwStudyController} />,
     });

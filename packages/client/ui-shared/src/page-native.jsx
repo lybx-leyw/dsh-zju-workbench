@@ -35,7 +35,57 @@
  * 一张需要手工同步的 NAV 表（旧设计里漏改那张表的表现是「页面注册成功但
  * 导轨没入口」）。
  */
-import React from 'react';
+import React, { useState, useSyncExternalStore } from 'react';
+
+const workbenchPages = new Map();
+const workbenchListeners = new Set();
+let workbenchSnapshot = [];
+let disposeWorkbench;
+
+function updateWorkbench() {
+  workbenchSnapshot = [...workbenchPages.values()].sort((a, b) => a.order - b.order);
+  for (const notify of workbenchListeners) notify();
+}
+
+function subscribeWorkbench(notify) {
+  workbenchListeners.add(notify);
+  return () => workbenchListeners.delete(notify);
+}
+
+function Workbench() {
+  const pages = useSyncExternalStore(subscribeWorkbench, () => workbenchSnapshot);
+  const [selected, select] = useState('study');
+  const active = pages.find(page => page.id === selected) ?? pages[0];
+  return <div className="zw-workbench">
+    <nav className="zw-workbench-nav" aria-label="浙大学习工作台">
+      {pages.map(page => <button type="button" key={page.id} aria-pressed={page === active} onClick={() => select(page.id)}>{page.label}</button>)}
+    </nav>
+    <div className="zw-workbench-content">
+      {active && <PageSurface key={active.id} page={active.id}>{active.render()}</PageSurface>}
+    </div>
+  </div>;
+}
+
+function registerWorkbenchPage(ctx, spec) {
+  workbenchPages.set(spec.id, spec);
+  if (!disposeWorkbench) {
+    disposeWorkbench = registerPage(ctx, {
+      id: 'study', surface: 'workbench', order: 20, label: '浙大学习工作台',
+      icon: size => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14" /></svg>,
+      render: () => <Workbench />,
+    });
+  }
+  updateWorkbench();
+  return () => {
+    if (workbenchPages.get(spec.id) !== spec) return;
+    workbenchPages.delete(spec.id);
+    updateWorkbench();
+    if (!workbenchPages.size) {
+      if (typeof disposeWorkbench === 'function') disposeWorkbench();
+      disposeWorkbench = undefined;
+    }
+  };
+}
 
 /**
  * 导轨格子里的图标。
@@ -113,6 +163,7 @@ export function registerPage(ctx, spec) {
   if (id === 'conversation') {
     throw new Error('registerPage: "conversation" 是原生会话页的保留 id，不能用作产品页');
   }
+  if (spec.workbench) return registerWorkbenchPage(ctx, spec);
   return ctx.slots.inject('main', () => {
     // 先注册图标（入口），再注册面板（内容）。
     const disposeIcon = ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
@@ -122,7 +173,7 @@ export function registerPage(ctx, spec) {
       label: spec.label ?? id,
     }, props => <RailIcon {...props} glyph={{ key: id, render: spec.icon }} />));
 
-    const disposePanel = ctx.slots.register({ name: 'main', key: id }, () => <PageSurface page={id}>{spec.render()}</PageSurface>);
+    const disposePanel = ctx.slots.register({ name: 'main', key: id }, () => <PageSurface page={spec.surface ?? id}>{spec.render()}</PageSurface>);
 
     return () => {
       // 与注册相反：先摘内容，避免「入口还在、点开空白」的中间态。
