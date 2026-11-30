@@ -31,9 +31,8 @@ export function apply(ctx) {
   // 成对注册到 DSH 原生槽：导轨图标（sidebar.panellist）+ 中央面板（main）。
   registerPage(ctx, {
     id: 'paper',
+    workbench: true,
     order: 20,
-    // 导轨图标：ui-shared 的统一描边集，与内建页同源同风格。
-    icon: size => <Icon name="paper" size={size}/>,
     label: '论文',
     render: () => <Paper/>,
   });

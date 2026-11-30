@@ -153,6 +153,13 @@ body[data-zw][data-ds-dark-theme] {
 
 
 .zw-page {display:flex;flex-direction:column;height:100%;min-width:0;background:var(--zw-bg);}
+.zw-workbench {display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;background:var(--zw-bg);}
+.zw-workbench .zw-content > .zw-workbench {flex:1;}
+.zw-workbench-nav {display:flex;align-items:center;gap:4px;flex:none;overflow-x:auto;padding:5px 12px;border-bottom:1px solid var(--zw-line);}
+.zw-workbench-nav button {flex:none;padding:5px 10px;border-radius:5px;color:var(--zw-secondary);font-size:var(--zw-fs-sm);white-space:nowrap;}
+.zw-workbench-nav button:hover {background:var(--zw-soft);color:var(--zw-text);}
+.zw-workbench-nav button[aria-pressed="true"] {background:var(--zw-soft);color:var(--zw-text);font-weight:600;box-shadow:inset 0 -2px var(--zw-accent);}
+.zw-workbench-content {flex:1;min-height:0;min-width:0;overflow:hidden;}
 .zw-scroll{flex:1;overflow:auto;min-height:0;}.zw-content{max-width:980px;margin:0 auto;padding:43px 48px 28px;}
 /* 整幅铺开的应用型页面（见 model.js 的 FULL_BLEED_PAGES）。
  * ⚠️ 选择器写成 `.zw-content.zw-content-flush`（两个类）而不是单个类：下面窄屏
