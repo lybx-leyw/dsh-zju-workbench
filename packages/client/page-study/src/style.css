@@ -429,30 +429,6 @@ body[data-zw] .zws-mobile-tree-toggle { display:none; }
     flex-wrap: wrap;
   }
 }
-@media (max-width: 980px) {
-  body[data-zw] .zw-page[data-page=study] .zw-content { padding:20px 22px 28px; --zws-study-pad-x:22px; }
-  body[data-zw] .zws-workbench { grid-template-columns:minmax(210px,240px) minmax(0,1fr); gap:22px; }
-}
-@media (max-width: 720px) {
-  body[data-zw] .zw-page[data-page=study] .zw-content { padding:12px 15px 24px; --zws-study-pad-x:15px; }
-  body[data-zw] .zws-mobile-tree-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; margin-bottom:12px; padding:0 10px; border:1px solid var(--zw-line); border-radius:7px; background:var(--zw-surface); color:var(--zw-text); font:inherit; font-size:11px; }
-  body[data-zw] .zws-mobile-tree-toggle span:nth-child(2) { overflow:hidden; margin-left:auto; margin-right:9px; color:var(--zw-secondary); text-overflow:ellipsis; white-space:nowrap; }
-  body[data-zw] .zws-workbench { display:flex; flex-direction:column; gap:12px; }
-  /* 窄屏同样是固定外壳：目录展开时占 45vh，正文吃掉剩下的高度并自己滚。 */
-  body[data-zw] .zws-reader { flex:1 1 auto; min-height:0; }
-  body[data-zw] .zws-course-tree { display:none; position:static; width:100%; max-height:45vh; padding:9px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
-  body[data-zw] .zws-workbench.is-tree-open .zws-course-tree { display:flex; }
-  body[data-zw] .zws-tree-top { padding-bottom:8px; }
-  body[data-zw] .zws-reader { width:100%; }
-  /* 表头只有一行，窄屏也不必改成竖排 —— 动作钮换到下一行就够。 */
-  body[data-zw] .zws-current-main { flex-wrap:wrap; gap:8px; }
-  body[data-zw] .zws-current-actions { margin-left:auto; }
-  body[data-zw] .zws-content-heading { align-items:flex-start; flex-direction:column; }
-  body[data-zw] .zws-content-tools { width:100%; justify-content:space-between; }
-  body[data-zw] .zws-outline { flex-direction:column; gap:11px; }
-  body[data-zw] .zws-outline-links { justify-content:flex-start; }
-  body[data-zw] .zws-empty-hint { flex-wrap:wrap; justify-content:center; }
-}
 body[data-zw] .zws-layer-note { display:flex; flex-wrap:wrap; gap:10px; color:var(--zw-muted); font-size:13px; line-height:1.8; margin:0 0 18px; }
 /* A bounded reading column; the TOC takes space only while it is open. */
 body[data-zw] .zws-handout { width:100%; min-width:0; max-width:1200px; margin-inline:auto; container:handout / inline-size; --zws-reader-link:var(--zw-accent); }
@@ -1044,6 +1020,32 @@ body[data-zw] .zws-workbench-shell { flex:1; min-height:0; display:flex; flex-di
 body[data-zw] .zws-workbench { flex:1; min-height:0; align-items:stretch; }
 body[data-zw] .zws-course-tree { position:static; max-height:none; min-height:0; overflow:hidden; }
 body[data-zw] .zws-reader { min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 4px 30px 0; }
+
+/* 下面的窄屏覆盖必须排在前面这些基规则之后：同特异性时后写的才赢。 */
+@media (max-width: 980px) {
+  body[data-zw] .zw-page[data-page=study] .zw-content { padding:20px 22px 28px; --zws-study-pad-x:22px; }
+  body[data-zw] .zws-workbench { grid-template-columns:minmax(210px,240px) minmax(0,1fr); gap:22px; }
+}
+@media (max-width: 720px) {
+  body[data-zw] .zw-page[data-page=study] .zw-content { padding:12px 15px 24px; --zws-study-pad-x:15px; }
+  body[data-zw] .zws-mobile-tree-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; margin-bottom:12px; padding:0 10px; border:1px solid var(--zw-line); border-radius:7px; background:var(--zw-surface); color:var(--zw-text); font:inherit; font-size:11px; }
+  body[data-zw] .zws-mobile-tree-toggle span:nth-child(2) { overflow:hidden; margin-left:auto; margin-right:9px; color:var(--zw-secondary); text-overflow:ellipsis; white-space:nowrap; }
+  body[data-zw] .zws-workbench { display:flex; flex-direction:column; gap:12px; }
+  /* 窄屏同样是固定外壳：目录展开时占 45vh，正文吃掉剩下的高度并自己滚。 */
+  body[data-zw] .zws-reader { flex:1 1 auto; min-height:0; }
+  body[data-zw] .zws-course-tree { display:none; position:static; width:100%; max-height:45vh; padding:9px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
+  body[data-zw] .zws-workbench.is-tree-open .zws-course-tree { display:flex; }
+  body[data-zw] .zws-tree-top { padding-bottom:8px; }
+  body[data-zw] .zws-reader { width:100%; }
+  /* 表头只有一行，窄屏也不必改成竖排 —— 动作钮换到下一行就够。 */
+  body[data-zw] .zws-current-main { flex-wrap:wrap; gap:8px; }
+  body[data-zw] .zws-current-actions { margin-left:auto; }
+  body[data-zw] .zws-content-heading { align-items:flex-start; flex-direction:column; }
+  body[data-zw] .zws-content-tools { width:100%; justify-content:space-between; }
+  body[data-zw] .zws-outline { flex-direction:column; gap:11px; }
+  body[data-zw] .zws-outline-links { justify-content:flex-start; }
+  body[data-zw] .zws-empty-hint { flex-wrap:wrap; justify-content:center; }
+}
 
 /* 课程概览：点开一门课后，主区先回答「从哪一节开始、哪一节还缺东西」。 */
 body[data-zw] .zws-overview { display:flex; flex-direction:column; gap:18px; padding:4px 0 24px; }
