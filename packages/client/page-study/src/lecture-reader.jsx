@@ -12,7 +12,8 @@ export function LectureReader({ state, controller, onSource, focus, scope = null
     c, ci,
     topics: (c.topics ?? []).map((t, ti) => ({ t, ti })).filter(({ ti }) => scopeTopic == null || (ci === scopeChapter && ti === scopeTopic)),
   })).filter(({ ci, topics: rows }) => (scopeChapter == null || ci === scopeChapter) && rows.length);
-  const [tocOpen, setTocOpen] = React.useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 1100px)').matches), [active, setActive] = React.useState('');
+  // 目录默认收起：讲义正文才是这一页的主角，展开占掉的是正文宽度。
+  const [tocOpen, setTocOpen] = React.useState(false), [active, setActive] = React.useState('');
   const root = React.useRef(null), navigatingUntil = React.useRef(0), prefix = React.useId().replace(/:/g,'');
   const idOf = (ci,ti,bi) => `${prefix}-${ci}${ti==null?'':`-${ti}`}${bi==null?'':`-${bi}`}`;
   const jump = id => { navigatingUntil.current=Date.now()+1000; setActive(id); document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'}); };
