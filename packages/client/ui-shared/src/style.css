@@ -57,6 +57,16 @@ body[data-zw] {
    * ⚠️ 改这里时与 `SIDEBAR_DEFAULT` 保持一致；页面层与壳层必须是同一个数。 */
   --zw-pane-w:280px;
   --zw-font:'Segoe UI Variable Text','Segoe UI','Microsoft YaHei UI','Microsoft YaHei','PingFang SC',system-ui,sans-serif;
+  /* 两类字体分开：
+   *   --zw-font-head 用于标题、按钮、标签等**界面与标题**，黑体一类无衬线；
+   *   --zw-font-body 用于**连续阅读的正文**，宋体一类衬线。
+   * 这是中文学术出版（含《心理学报》投稿格式）的通行做法：标题黑体、正文宋体。
+   *
+   * 正文列宋体在前，是因为宋体的字面更小、笔画对比更高，长段落更省眼；
+   * 但界面控件（按钮、输入、导航）仍走黑体 —— 小字号下宋体的细横会发虚。
+   * 三套候选按 Windows / macOS 分别落，找不到就退回系统无衬线。 */
+  --zw-font-head:'Microsoft YaHei UI','Microsoft YaHei','PingFang SC','Noto Sans CJK SC','Segoe UI',system-ui,sans-serif;
+  --zw-font-body:'Songti SC','SimSun','Source Han Serif SC','Noto Serif CJK SC','Times New Roman',Georgia,serif;
   /* 会话抽屉宽度。JS 侧的同名真源在 components.jsx 的 DRAWER_WIDTH（两边必须一致：
      抽屉多宽，问一问那一列就要让出多宽，否则「挤压」会错位）。 */
   --dsw-font-family:var(--zw-font);

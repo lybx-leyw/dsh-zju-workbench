@@ -50,6 +50,8 @@ import { createQuestionBankController } from './question-bank-client.js';
       update({ user: initial.user, jobs: initial.jobs, activeJob: initial.jobs.find(j => j.state === 'running') ?? null });
       if (initial.jobs.length) schedule();
       if (initial.user) {
+        // 概览要「上次停在哪」，进来时就得有它。失败只影响那一行字，不影响课程列表。
+        void loadRecent().catch(() => {});
         const courses = await request("courses");
         if (epoch === account) update({ courses: courses.items, coursesMeta: courses.meta });
       }
@@ -87,7 +89,7 @@ import { createQuestionBankController } from './question-bank-client.js';
             const batch = await request("results", { courseId: course.id, subIds });
             if (epoch === account && !closed) {
               const states = { ...state.sectionStates };
-              for (const [subId, status] of Object.entries(batch.items ?? {})) states[`${id}:${subId}`] = { parsed: Boolean(status.hasResult), resultStatus: status.resultStatus ?? null, job: status.job ?? null };
+              for (const [subId, status] of Object.entries(batch.items ?? {})) states[`${id}:${subId}`] = { parsed: Boolean(status.hasResult), resultStatus: status.resultStatus ?? null, hasLecture: Boolean(status.hasLecture), lectureNotes: status.lectureNotes ?? null, job: status.job ?? null };
               update({ sectionStates: states });
             }
           } catch {
@@ -134,7 +136,8 @@ import { createQuestionBankController } from './question-bank-client.js';
     const sectionKey = `${course.id}:${lesson.subId}`;
     const noteWired = note.status === "fulfilled" || note.reason?.code !== "NOT_WIRED";
     const banner = [content, result, quiz, note].filter((item) => item.status === "rejected" && item.reason?.code !== "NOT_WIRED").map((item) => item.reason.message);
-    update({ lecture: parsed?.lecture ?? null, content: content.status === "fulfilled" ? content.value : null, result: parsed, quiz: quiz.status === "fulfilled" ? quiz.value : null, note: note.status === "fulfilled" ? note.value : null, noteWired, job, sectionStates: { ...state.sectionStates, [sectionKey]: { parsed: Boolean(parsed), resultStatus: parsed?.status ?? null, job } }, contentLoading: false, error: banner.join("；") || null });
+    const lectureNow = parsed?.lecture ?? null;
+    update({ lecture: lectureNow, content: content.status === "fulfilled" ? content.value : null, result: parsed, quiz: quiz.status === "fulfilled" ? quiz.value : null, note: note.status === "fulfilled" ? note.value : null, noteWired, job, sectionStates: { ...state.sectionStates, [sectionKey]: { parsed: Boolean(parsed), resultStatus: parsed?.status ?? null, hasLecture: Boolean(lectureNow?.chapters?.length), lectureNotes: lectureNow ? { failures: lectureNow.failures ?? [], polishFailures: lectureNow.polish?.failures ?? [], warnings: lectureNow.warnings ?? [], polishComplete: lectureNow.polish?.complete !== false } : null, job } }, contentLoading: false, error: banner.join("；") || null });
     if (result.status === "fulfilled" && result.value.job?.error) update({ error: result.value.job.error.message });
     if (result.status === "fulfilled" && result.value.job?.state === "running") {
       update({ activeJob: result.value.job });
@@ -178,6 +181,50 @@ import { createQuestionBankController } from './question-bank-client.js';
     } finally { polling = false; }
   }
 
+  /** 上次打开的位置。失败只影响概览那一行字，不影响列表。 */
+  async function loadRecent() {
+    const ticket = ++recentTicket;
+    const epoch = account;
+    if (!state.user) {
+      update({ recent: null, recentLoading: false, recentError: null });
+      return;
+    }
+    update({ recentLoading: true, recentError: null });
+    try {
+      const recent = await request("recent");
+      if (ticket !== recentTicket || epoch !== account || closed) return;
+      update({ recent: recent ?? null });
+    } catch (e) {
+      if (ticket !== recentTicket || epoch !== account || closed) return;
+      update({ recent: null, recentError: e.message });
+    } finally {
+      if (ticket === recentTicket && epoch === account && !closed) update({ recentLoading: false });
+    }
+  }
+
+  /** 回到上次打开的那一讲；课程或节次已不在列表里时给出原因。 */
+  async function resumeRecent() {
+    const recent = state.recent;
+    if (!recent) return false;
+    const course = state.courses.find((item) => String(item.id) === String(recent.courseId));
+    if (!course) {
+      update({ recentError: "这门课不在当前课程列表里。" });
+      return false;
+    }
+    try {
+      const loaded = await loadCourse(course);
+      const lesson = (loaded?.items ?? []).find((item) => String(item.subId) === String(recent.subId));
+      if (!lesson) {
+        update({ recentError: "这节不在可回放列表里。" });
+        return false;
+      }
+      await selectLesson(lesson, course);
+      return true;
+    } catch (e) {
+      update({ recentError: e.message });
+      return false;
+    }
+  }
   return {
     questionBank,
     getSnapshot: () => state,
@@ -188,6 +235,8 @@ import { createQuestionBankController } from './question-bank-client.js';
     request,
     refresh,
     loadCourse,
+    loadRecent,
+    resumeRecent,
     selectCourse,
     selectLesson,
     async openCourseGraphEntry(course, lesson, entry) {
@@ -358,47 +407,6 @@ import { createQuestionBankController } from './question-bank-client.js';
         throw e;
       } finally {
         if (ticket === liveStreamsTicket && epoch === account && !closed) update({ liveBusy: false });
-      }
-    },
-    async loadRecent() {
-      const ticket = ++recentTicket;
-      const epoch = account;
-      if (!state.user) {
-        update({ recent: null, recentLoading: false, recentError: null });
-        return;
-      }
-      update({ recentLoading: true, recentError: null });
-      try {
-        const recent = await request("recent");
-        if (ticket !== recentTicket || epoch !== account || closed) return;
-        update({ recent: recent ?? null });
-      } catch (e) {
-        if (ticket !== recentTicket || epoch !== account || closed) return;
-        update({ recent: null, recentError: e.message });
-      } finally {
-        if (ticket === recentTicket && epoch === account && !closed) update({ recentLoading: false });
-      }
-    },
-    async resumeRecent() {
-      const recent = state.recent;
-      if (!recent) return false;
-      const course = state.courses.find((item) => String(item.id) === String(recent.courseId));
-      if (!course) {
-        update({ recentError: "这门课不在当前课程列表里。" });
-        return false;
-      }
-      try {
-        const loaded = await loadCourse(course);
-        const lesson = (loaded?.items ?? []).find((item) => String(item.subId) === String(recent.subId));
-        if (!lesson) {
-          update({ recentError: "这节不在可回放列表里。" });
-          return false;
-        }
-        await selectLesson(lesson, course);
-        return true;
-      } catch (e) {
-        update({ recentError: e.message });
-        return false;
       }
     },
     async loadReview() {

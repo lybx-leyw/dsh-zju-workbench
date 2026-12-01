@@ -1016,7 +1016,21 @@ export class StudyWorkbench {
         let id;
         try { id = identifier(raw); } catch { return; }
         const itemKey = this.key(user, courseId, id), stored = await this.result(itemKey);
-        items[id] = { hasResult: Boolean(stored), resultStatus: stored?.status ?? null, job: this.view(this.jobs.get(itemKey)) };
+        // 概览只需要「有没有讲义、有几条备注」，不必把整份讲义搬过去：
+        // 一门课几十节，每节几百 KB 会让列表变成一次大文件传输。
+        const lecture = stored?.lecture ?? null;
+        items[id] = {
+          hasResult: Boolean(stored),
+          resultStatus: stored?.status ?? null,
+          hasLecture: Boolean(lecture?.chapters?.length),
+          lectureNotes: lecture ? {
+            failures: (lecture.failures ?? []).slice(0, 40),
+            polishFailures: (lecture.polish?.failures ?? []).slice(0, 40),
+            warnings: (lecture.warnings ?? []).slice(0, 40),
+            polishComplete: lecture.polish?.complete !== false,
+          } : null,
+          job: this.view(this.jobs.get(itemKey)),
+        };
       }));
       return { items };
     }

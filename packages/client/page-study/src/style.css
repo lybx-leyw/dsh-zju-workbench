@@ -161,63 +161,54 @@ body[data-zw] .zws-workbench-shell { width:100%; }
 body[data-zw] .zws-workbench { display:grid; grid-template-columns:minmax(246px, 286px) minmax(0,1fr); gap:34px; align-items:start; }
 /* 目录收起：左列收成一条窄导轨，正文吃掉让出来的宽度。
    收起状态不写死宽度的原因是 —— 它的内容只有一个竖向「目录」钮，宽度由内容自己撑。 */
-body[data-zw] .zws-workbench.is-tree-collapsed { grid-template-columns:auto minmax(0,1fr); }
+body[data-zw] .zws-workbench.is-tree-collapsed { grid-template-columns:30px minmax(0,1fr); gap:22px; }
 body[data-zw] .zws-course-tree { position:sticky; top:0; display:flex; flex-direction:column; min-width:0; max-height:calc(100vh - 132px); padding:2px 0 0; }
 /* 收起时目录缩成一个窄条，只有一个竖向「目录」钮。 */
-body[data-zw] .zws-course-tree.is-collapsed { align-items:flex-start; }
-body[data-zw] .zws-tree-collapse { flex:none; width:26px; height:26px; display:grid; place-items:center; border:0; border-radius:6px; background:transparent; color:var(--zw-muted); font:inherit; font-size:15px; cursor:pointer; margin-left:6px; }
+/* 收纳态靠边：内容区有 34px 左边距，窄条用等量的负外边距抵消，
+   于是它贴着面板左缘，而不是浮在正文的缩进线上。 */
+body[data-zw] .zws-course-tree.is-collapsed { align-items:stretch; margin-left:calc(-1 * var(--zws-study-pad-x, 34px)); }
+body[data-zw] .zws-tree-collapse { flex:none; width:24px; height:24px; display:grid; place-items:center; border:0; border-radius:6px; background:transparent; color:var(--zw-muted); font:inherit; font-size:14px; cursor:pointer; }
 body[data-zw] .zws-tree-collapse:hover { background:var(--zw-hover); color:var(--zw-text); }
-body[data-zw] .zws-tree-expand { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 6px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); color:var(--zw-muted); font:inherit; font-size:15px; cursor:pointer; }
+/* 窄条整条都是按钮：左边不留边、右下留圆角，像贴在面板边缘的一枚书签。 */
+body[data-zw] .zws-tree-expand { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:flex-start; gap:8px; width:30px; padding:12px 0; border:1px solid var(--zw-line); border-left:0; border-radius:0 8px 8px 0; background:var(--zw-surface); color:var(--zw-muted); font:inherit; font-size:15px; cursor:pointer; }
 body[data-zw] .zws-tree-expand:hover { background:var(--zw-hover); color:var(--zw-text); }
 /* 「目录」两个字竖排：窄条里横排会折行。 */
 body[data-zw] .zws-tree-expand-text { writing-mode:vertical-rl; font-size:11px; letter-spacing:.15em; }
-body[data-zw] .zws-tree-top { display:flex; align-items:center; justify-content:space-between; padding:0 10px 16px; }
+body[data-zw] .zws-tree-top { display:flex; align-items:flex-start; gap:10px; padding:0 0 12px; }
 body[data-zw] .zws-eyebrow { display:block; color:var(--zw-muted); font-size:11px; letter-spacing:.08em; }
-body[data-zw] .zws-tree-top h2 { margin:3px 0 0; font-size:16px; font-weight:600; }
-body[data-zw] .zws-course-total { min-width:25px; height:25px; display:grid; place-items:center; border-radius:7px; background:var(--zw-soft); color:var(--zw-accent); font-size:11px; }
-body[data-zw] .zws-tree-search { display:flex; align-items:center; gap:9px; height:36px; margin:0 0 12px; padding:0 10px; border:1px solid var(--zw-line); border-radius:7px; background:var(--zw-surface); color:var(--zw-muted); }
-body[data-zw] .zws-tree-search>span { font-size:19px; line-height:1; }
+body[data-zw] .zws-tree-top h2 { margin:2px 0 0; font-size:15px; font-weight:600; letter-spacing:-.01em; }
+body[data-zw] .zws-course-total { flex:none; margin-top:2px; min-width:22px; height:22px; display:grid; place-items:center; border-radius:6px; background:var(--zw-soft); color:var(--zw-accent); font-size:11px; }
+body[data-zw] .zws-tree-top > div:first-child { min-width:0; }
+body[data-zw] .zws-tree-search { display:flex; align-items:center; gap:8px; height:32px; margin:0 0 10px; padding:0 9px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-muted); }
+body[data-zw] .zws-tree-search>span { font-size:17px; line-height:1; }
 body[data-zw] .zws-tree-search input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--zw-text); font:inherit; font-size:12px; }
 /* 内层 input 关掉了 outline，环就**必须**画在外层容器上 —— 否则键盘聚焦课程目录搜索框时
    一点反馈都没有。这和工具栏那颗搜索框是同一个缺陷，两处都要有环。 */
 body[data-zw] .zws-tree-search:focus-within { border-color:var(--zw-accent); outline:2px solid var(--zw-accent); outline-offset:1px; }
-body[data-zw] .zws-corpus { margin:0 0 12px; }
-body[data-zw] .zws-corpus .zws-tree-search { margin-bottom:8px; }
-body[data-zw] .zws-corpus-list { display:flex; flex-direction:column; gap:6px; }
-body[data-zw] .zws-corpus-hit { display:flex; flex-direction:column; align-items:flex-start; gap:2px; width:100%; padding:8px 10px; border:1px solid var(--zw-line); border-radius:7px; background:var(--zw-surface); color:inherit; text-align:left; }
-body[data-zw] .zws-corpus-hit strong { font-size:12px; font-weight:500; }
-body[data-zw] .zws-corpus-hit small { font-size:11px; color:var(--zw-muted); }
-body[data-zw] .zws-course-list { flex:1; min-height:0; overflow:auto; padding-right:4px; }
-body[data-zw] .zws-course-group { margin-bottom:3px; }
-body[data-zw] .zws-course-toggle { display:flex; align-items:center; width:100%; min-height:49px; gap:9px; padding:6px 9px; border:0; border-radius:7px; background:transparent; color:var(--zw-text); text-align:left; cursor:pointer; }
+body[data-zw] .zws-course-list { flex:1; min-height:0; overflow:auto; padding:2px 4px 10px 0; scrollbar-width:thin; }
+/* 扁平课程行：一行一课，右侧一个「已整理 / 总讲次」分数。
+   展开与节次导航归课程概览 —— 抽屉里再长出一棵树，就等于把同一份信息说两遍。 */
+body[data-zw] .zws-course-row { display:flex; align-items:center; width:100%; min-height:46px; gap:10px; padding:6px 9px; border:0; border-radius:7px; background:transparent; color:var(--zw-text); text-align:left; cursor:pointer; }
+body[data-zw] .zws-course-row:hover { background:var(--zw-hover); }
+body[data-zw] .zws-course-row:focus-visible { outline:2px solid var(--zw-accent); outline-offset:-2px; }
+body[data-zw] .zws-course-row.is-active { background:var(--zw-soft); }
+body[data-zw] .zws-course-row.is-active .zws-course-name strong { color:var(--zw-accent); }
+body[data-zw] .zws-course-score { flex:none; color:var(--zw-muted); font-size:12px; font-variant-numeric:tabular-nums; }
+body[data-zw] .zws-course-row.is-active .zws-course-score { color:var(--zw-accent); }
 body[data-zw] .zws-course-toggle:hover { background:var(--zw-hover); }
-body[data-zw] .zws-chevron { width:14px; flex:none; color:var(--zw-muted); font-size:17px; text-align:center; }
 body[data-zw] .zws-course-name { display:flex; flex-direction:column; min-width:0; flex:1; gap:2px; }
 body[data-zw] .zws-course-name strong { overflow:hidden; color:var(--zw-text); font-size:12.5px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 /* 学期（「2026-2027」）与节次数都是用户要读的元信息：按 repo-profile 第 1 节，
    必须读的元信息 ≥12px，11px 只留给可忽略的装饰。 */
 body[data-zw] .zws-course-name small,.zws-course-count { color:var(--zw-muted); font-size:12px; }
 body[data-zw] .zws-course-count { flex:none; }
-body[data-zw] .zws-course-group.is-open > .zws-course-toggle { background:color-mix(in srgb,var(--zw-soft) 46%,transparent); }
-body[data-zw] .zws-tree-lessons { margin:2px 0 7px 13px; padding-left:9px; border-left:1px solid var(--zw-line); }
-body[data-zw] .zws-tree-lesson { display:flex; align-items:center; width:100%; min-height:47px; gap:8px; padding:6px 7px; border:0; border-radius:6px; background:transparent; color:var(--zw-text); text-align:left; cursor:pointer; }
-body[data-zw] .zws-tree-lesson:hover { background:var(--zw-hover); }
-body[data-zw] .zws-tree-lesson.is-selected { background:var(--zw-soft); color:var(--zw-accent); }
-body[data-zw] .zws-state-dot { width:6px; height:6px; flex:none; border-radius:50%; background:var(--zw-muted); }
-body[data-zw] .zws-state-dot.is-ready { background:#44856a; }
-body[data-zw] .zws-state-dot.is-running { background:#bd8745; animation:zws-pulse 1s infinite alternate; }
 @keyframes zws-pulse { to { opacity:.35; } }
-body[data-zw] .zws-tree-lesson-copy { display:flex; flex-direction:column; min-width:0; flex:1; gap:2px; }
-body[data-zw] .zws-tree-lesson-copy strong { overflow:hidden; font-size:12.5px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
 /* 节次时间与「待整理 / 已整理 / 解析中」是状态信息，用户要据此判断该不该打开这一节 ——
    同属「必须能读」，因此跟着提到 12px。 */
-body[data-zw] .zws-tree-lesson-copy small,.zws-state-label { color:var(--zw-muted); font-size:12px; white-space:nowrap; }
-body[data-zw] .zws-state-label { flex:none; }
-body[data-zw] .zws-tree-hint { padding:7px 9px; color:var(--zw-muted); font-size:11px; }
+body[data-zw] .zws-tree-hint { padding:6px 8px; color:var(--zw-muted); font-size:11px; line-height:1.65; }
 body[data-zw] .zws-tree-empty { margin:10px 8px; padding:12px 10px; border:1px dashed var(--zw-line); border-radius:7px; color:var(--zw-muted); font-size:11px; }
 body[data-zw] .zws-tree-empty p { margin:0; }
 body[data-zw] .zws-tree-empty .zws-text { margin-top:7px; font-size:11px; }
-body[data-zw] .zws-tree-footer { flex:none; margin-top:10px; padding:10px 8px 0; border-top:1px solid var(--zw-line); color:var(--zw-muted); font-size:11px; }
 body[data-zw] .zws-models { margin-top:7px; padding-top:0; border:0; }
 body[data-zw] .zws-models > summary { padding:5px 0; color:var(--zw-secondary); }
 body[data-zw] .zws-models > p { font-size:11px; }
@@ -235,19 +226,20 @@ body[data-zw] .zws-empty-hint small { color:var(--zw-muted); font-size:11px; }
    这里刻意**没有**节次大标题 —— 左侧目录里已经高亮着同一句话，
    再写一遍就是把主视图的高度挪去说重复的话。
    三张「终稿 / 课件 / 字幕」卡片同理已删除：它们的去向 tab 栏里都有。 */
-body[data-zw] .zws-current-section { padding:0 0 12px; border-bottom:1px solid var(--zw-line); }
+body[data-zw] .zws-current-section { padding:0 0 10px; border-bottom:1px solid var(--zw-line); }
 body[data-zw] .zws-breadcrumb { display:flex; align-items:center; gap:8px; overflow:hidden; color:var(--zw-muted); font-size:11px; white-space:nowrap; }
 body[data-zw] .zws-breadcrumb span:last-child { overflow:hidden; color:var(--zw-secondary); text-overflow:ellipsis; }
-body[data-zw] .zws-current-main { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-top:8px; }
-body[data-zw] .zws-current-meta { display:flex; align-items:center; gap:10px; min-width:0; }
+/* 单行表头：左侧信息可收缩，右侧动作序列不被压缩。 */
+body[data-zw] .zws-current-main { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:34px; }
+body[data-zw] .zws-current-meta { display:flex; align-items:center; gap:10px; min-width:0; overflow:hidden; }
 body[data-zw] .zws-current-when { overflow:hidden; color:var(--zw-muted); font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
 body[data-zw] .zws-current-state { display:inline-flex; flex:none; align-items:center; gap:6px; color:var(--zw-secondary); font-size:11px; }
 body[data-zw] .zws-current-state i { width:6px; height:6px; border-radius:50%; background:#b88a4a; }
 body[data-zw] .zws-current-state.is-ready i { background:#44856a; }
-body[data-zw] .zws-current-actions { display:flex; align-items:center; gap:8px; flex:none; }
+body[data-zw] .zws-current-actions { display:flex; align-items:center; gap:8px; flex:none; margin-left:auto; }
 body[data-zw] .zws-progress { margin-top:12px; padding:9px 11px; border-radius:6px; background:var(--zw-soft); font-size:11px; }
 body[data-zw] .zws-content-section { min-width:0; }
-body[data-zw] .zws-content-heading { display:flex; align-items:end; justify-content:space-between; gap:16px; padding:4px 0 10px; border-bottom:1px solid var(--zw-line); }
+body[data-zw] .zws-content-heading { display:flex; align-items:end; justify-content:space-between; gap:16px; padding:2px 0 8px; border-bottom:1px solid var(--zw-line); }
 body[data-zw] .zws-content-heading h2 { margin:3px 0 0; font-size:15px; font-weight:600; }
 body[data-zw] .zws-content-tools { display:flex; align-items:center; gap:12px; }
 /* `.zws-content-switch` 与 ui-primitives 的 `.zws-tabs` 是同一语义（互斥视图切换）的两种呈现：
@@ -438,17 +430,19 @@ body[data-zw] .zws-mobile-tree-toggle { display:none; }
   }
 }
 @media (max-width: 980px) {
-  body[data-zw] .zw-page[data-page=study] .zw-content { padding:20px 22px 28px; }
+  body[data-zw] .zw-page[data-page=study] .zw-content { padding:20px 22px 28px; --zws-study-pad-x:22px; }
   body[data-zw] .zws-workbench { grid-template-columns:minmax(210px,240px) minmax(0,1fr); gap:22px; }
 }
 @media (max-width: 720px) {
-  body[data-zw] .zw-page[data-page=study] .zw-content { padding:12px 15px 24px; }
+  body[data-zw] .zw-page[data-page=study] .zw-content { padding:12px 15px 24px; --zws-study-pad-x:15px; }
   body[data-zw] .zws-mobile-tree-toggle { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; margin-bottom:12px; padding:0 10px; border:1px solid var(--zw-line); border-radius:7px; background:var(--zw-surface); color:var(--zw-text); font:inherit; font-size:11px; }
   body[data-zw] .zws-mobile-tree-toggle span:nth-child(2) { overflow:hidden; margin-left:auto; margin-right:9px; color:var(--zw-secondary); text-overflow:ellipsis; white-space:nowrap; }
   body[data-zw] .zws-workbench { display:flex; flex-direction:column; gap:12px; }
+  /* 窄屏同样是固定外壳：目录展开时占 45vh，正文吃掉剩下的高度并自己滚。 */
+  body[data-zw] .zws-reader { flex:1 1 auto; min-height:0; }
   body[data-zw] .zws-course-tree { display:none; position:static; width:100%; max-height:45vh; padding:9px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
   body[data-zw] .zws-workbench.is-tree-open .zws-course-tree { display:flex; }
-  body[data-zw] .zws-tree-top { padding-bottom:9px; }
+  body[data-zw] .zws-tree-top { padding-bottom:8px; }
   body[data-zw] .zws-reader { width:100%; }
   /* 表头只有一行，窄屏也不必改成竖排 —— 动作钮换到下一行就够。 */
   body[data-zw] .zws-current-main { flex-wrap:wrap; gap:8px; }
@@ -464,15 +458,16 @@ body[data-zw] .zws-layer-note { display:flex; flex-wrap:wrap; gap:10px; color:va
 body[data-zw] .zws-handout { width:100%; min-width:0; max-width:1200px; margin-inline:auto; container:handout / inline-size; --zws-reader-link:var(--zw-accent); }
 body[data-zw][data-ds-dark-theme] .zws-handout { --zws-reader-link:#a4c8fa; }
 body[data-zw] .zws-handout .zws-text { color:var(--zws-reader-link); }
-body[data-zw] .zws-handout-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; min-height:52px; padding:4px 0 18px; border-bottom:1px solid var(--zw-line); }
+/* 工具条与正文之间不需要两道 20px 的呼吸：讲义是连续阅读，顶部的每一像素都从正文里扣。 */
+body[data-zw] .zws-handout-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; min-height:36px; padding:0 0 8px; border-bottom:1px solid var(--zw-line); }
 body[data-zw] .zws-handout-meta { display:flex; align-items:baseline; justify-content:flex-end; flex-wrap:wrap; gap:6px 14px; color:var(--zw-muted); text-align:right; }
 body[data-zw] .zws-handout-meta strong { font-size:13px; font-weight:500; }
 body[data-zw] .zws-handout-meta small { font-size:12px; }
 body[data-zw] .zws-handout-toc-toggle { display:inline-flex; align-items:center; flex-shrink:0; gap:8px; min-height:40px; padding:8px 12px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); color:var(--zw-text); font:inherit; font-size:13px; cursor:pointer; }
 body[data-zw] .zws-handout-toc-toggle:hover { background:var(--zw-hover); }
 body[data-zw] .zws-handout button:focus-visible, body[data-zw] .zws-handout summary:focus-visible { outline:2px solid var(--zws-reader-link); outline-offset:3px; }
-body[data-zw] .zws-handout-body { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; align-items:start; width:100%; margin-top:24px; }
-body[data-zw] .zws-handout-main { box-sizing:border-box; width:100%; min-width:0; max-width:46rem; margin-inline:auto; padding:28px clamp(20px,4cqi,40px) 48px; background:var(--zw-surface); border:1px solid var(--zw-line); border-radius:12px; }
+body[data-zw] .zws-handout-body { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; align-items:start; width:100%; margin-top:8px; }
+body[data-zw] .zws-handout-main { box-sizing:border-box; width:100%; min-width:0; max-width:46rem; margin-inline:auto; padding:14px clamp(20px,4cqi,40px) 36px; background:var(--zw-surface); border:1px solid var(--zw-line); border-radius:12px; }
 body[data-zw] .zws-handout-drawer { min-width:0; max-height:40vh; overflow:auto; overscroll-behavior:contain; padding:4px 12px 12px 0; scrollbar-width:thin; }
 body[data-zw] .zws-handout-drawer-title { padding:8px 10px 16px; color:var(--zw-muted); font-size:11px; letter-spacing:.1em; }
 @container handout (min-width:860px) {
@@ -499,16 +494,20 @@ body[data-zw] .zws-handout-drawer button:hover, body[data-zw] .zws-handout-drawe
 body[data-zw] [data-handout-location] { scroll-margin-top:32px; }
 body[data-zw] .zws-handout-chapter { padding:0; }
 body[data-zw] .zws-handout-chapter + .zws-handout-chapter { margin-top:56px; padding-top:40px; border-top:1px solid var(--zw-line); }
-body[data-zw] .zws-handout-chapter > header { padding-bottom:24px; margin-bottom:28px; border-bottom:1px solid var(--zw-line); }
+body[data-zw] .zws-handout-chapter > header { padding-bottom:14px; margin-bottom:18px; border-bottom:1px solid var(--zw-line); }
 body[data-zw] .zws-handout-chapter > header small { color:var(--zw-muted); font-size:12px; letter-spacing:.14em; }
-body[data-zw] .zws-handout-chapter > header h2 { font-size:clamp(24px,3.4cqi,30px); line-height:1.5; margin:10px 0 0; font-weight:650; letter-spacing:.02em; overflow-wrap:anywhere; }
+/* 章标题：黑体二号（22pt ≈ 29.3px），居中。学术排版里一级标题独立成行、不缩进。 */
+body[data-zw] .zws-handout-chapter > header h2 { font-size:29.3px; line-height:1.5; margin:8px 0 0; font-weight:700; letter-spacing:.02em; text-align:center; overflow-wrap:anywhere; }
 body[data-zw] .zws-handout-topic { padding:0; }
 body[data-zw] .zws-handout-topic + .zws-handout-topic { margin-top:40px; }
 body[data-zw] .zws-handout-topic > header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px 16px; margin-bottom:20px; }
-body[data-zw] .zws-handout-topic h3 { font-size:20px; line-height:1.6; margin:0; font-weight:600; overflow-wrap:anywhere; }
+/* 二级标题：黑体四号（14pt ≈ 18.7px），左对齐。 */
+body[data-zw] .zws-handout-topic h3 { font-size:18.7px; line-height:1.6; margin:0; font-weight:600; text-align:left; overflow-wrap:anywhere; }
 body[data-zw] .zws-source-anchor { font-size:12px; white-space:nowrap; }
-body[data-zw] .zws-handout-block { font-size:17px; line-height:1.9; margin:24px 0; overflow-wrap:anywhere; }
-body[data-zw] .zws-handout-block p, body[data-zw] .zws-handout-block li { font-size:17px; line-height:1.9; }
+/* 正文：宋体五号（10.5pt = 14px），1.5 倍行距，首行缩进两个字。 */
+body[data-zw] .zws-handout-block { font-size:14px; line-height:1.5; margin:16px 0; overflow-wrap:anywhere; text-indent:2em; }
+/* 正文五号（14px）、1.5 倍行距；列表项同字号但不缩进（缩进由列表自身给）。 */
+body[data-zw] .zws-handout-block p, body[data-zw] .zws-handout-block li { font-size:14px; line-height:1.5; }
 body[data-zw] .zws-handout-block p { margin-block:0 1em; }
 body[data-zw] .zws-handout-block p:last-child { margin-bottom:0; }
 body[data-zw] .zws-handout-block--definition, body[data-zw] .zws-handout-block--example { padding:18px 20px; background:var(--zw-hover); border-radius:8px; }
@@ -594,10 +593,10 @@ body[data-zw] .zws-transcript p.zws-line-focus { background:var(--zw-soft); bord
 
 /* ------------------------------------------------------------------ 直播 */
 
-/* 直播入口夹在「课程目录」标题与搜索框之间，所以它的外边距要跟旁边几个块对齐：
-   `.zws-tree-search` 与 `.zws-corpus` 都是 `margin:0 0 12px`，这里也 12px —— 三块顶栏
-   之间任何一个间距不一样，收起来的目录一眼就能看出来歪。 */
-body[data-zw] .zws-live-fold { margin:0 0 12px; }
+/* 直播入口夹在「课程目录」标题与搜索框之间，所以它的外边距要跟旁边那个块对齐：
+   `.zws-tree-search` 是 `margin:0 0 10px`，这里也 10px —— 两块顶栏之间任何一个间距
+   不一样，收起来的目录一眼就能看出来歪。 */
+body[data-zw] .zws-live-fold { margin:0 0 10px; }
 body[data-zw] .zws-live-fold-toggle { display:flex; align-items:center; gap:8px; width:100%; min-height:34px; padding:0 10px; border:1px solid var(--zw-line); border-radius:7px; background:var(--zw-surface); color:var(--zw-text); text-align:left; }
 body[data-zw] .zws-live-fold-toggle:hover { background:var(--zw-hover); }
 body[data-zw] .zws-live-fold-toggle:focus-visible { outline:2px solid var(--zw-accent); outline-offset:1px; }
@@ -670,7 +669,7 @@ body[data-zw] .zws-live-empty .zws-text { margin-top:10px; font-size:11px; }
 body[data-zw][data-ds-dark-theme] .zws-live-fold-toggle,
 body[data-zw][data-ds-dark-theme] .zws-live-fold-item { background:color-mix(in srgb,var(--zw-surface) 80%,var(--zw-bg)); }
 body[data-zw] .zws-content-switch button[aria-pressed=true] { background:var(--zw-surface); color:var(--zw-accent); box-shadow:0 1px 3px #00000012; }
-body[data-zw] .zws-k-home { display:flex; flex-direction:column; gap:14px; margin-top:14px; }
+body[data-zw] .zws-k-home { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
 body[data-zw] .zws-k-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
 body[data-zw] .zws-k-tools-main { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 body[data-zw] .zws-k-spine { margin:0; color:var(--zw-secondary); font-size:13px; line-height:1.6; }
@@ -959,3 +958,125 @@ body[data-zw] :is(.zws-qz-page, .zws-qz) .zws-models-sr-only {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* 首行缩进只给真正的段落。列表、代码、公式、表格与引用都不缩进 ——
+ * 缩进它们会把版式打乱（列表项已经有自己的缩进，再叠 2em 会掉到第二层）。 */
+body[data-zw] .zws-handout-block [class*="_markdown_"] { font-size:14px; line-height:1.5; text-indent:0; }
+body[data-zw] .zws-handout-block [class*="_markdown_"] > p { text-indent:2em; margin:0 0 8px; }
+/* 含块级公式的段落不缩进：公式自己居中，首行缩进会把它整体右移。 */
+body[data-zw] .zws-handout-block [class*="_markdown_"] > p:has(.katex-display) { text-indent:0; }
+body[data-zw] .zws-handout-block [class*="_markdown_"] :is(ul, ol, table, blockquote, pre) { text-indent:0; }
+body[data-zw] .zws-handout-block [class*="_markdown_"] :is(li, td, th) p { text-indent:0; }
+
+/* Markdown 渲染器自带一层容器（宿主注入的哈希类名），它声明了自己的 font-family，
+ * 于是 `.zws-handout-block` 上的宋体只落到外围，真正的正文段落仍在用界面黑体。
+ * 这里把那一层重新指回正文字体 —— 只限讲义正文内部，不动消息流里的同一组件。
+ * 用属性选择器匹配哈希类名，是因为那串名字随构建变化、不能写死。 */
+body[data-zw] .zws-handout-block [class*="_markdown_"] { font-family:var(--zw-font-body); }
+body[data-zw] .zws-handout-block [class*="_markdown_"] :is(code, pre, kbd, samp) { font-family:ui-monospace,'Cascadia Mono',Consolas,monospace; }
+body[data-zw] .zws-handout-block [class*="_markdown_"] :is(h1, h2, h3, h4, h5, h6) { font-family:var(--zw-font-head); }
+
+/* 讲义正文按学术排版走：**标题黑体、正文宋体**。
+ *
+ * 只作用于「读的正文」，不作用于界面：按钮、标签、目录、搜索框仍是黑体。
+ * 正文用衬线是为了长段落的字面密度与笔画对比；界面控件用小字号衬线会发虚，
+ * 所以这里的边界按「这一段是给人连续读的，还是给人点的」来划。
+ * 中文标点与数字在宋体里比例更接近印刷习惯，行距同时提到 1.95 配合字面。 */
+body[data-zw] .zws-handout-block,
+body[data-zw] .zws-handout .zws-example-solution,
+body[data-zw] .zws-handout .zws-example-label { font-family:var(--zw-font-body); }
+body[data-zw] .zws-handout-block { line-height:1.5; }
+body[data-zw] .zws-handout-chapter > header h2,
+body[data-zw] .zws-handout-topic h3 { font-family:var(--zw-font-head); }
+body[data-zw] .zws-handout-block :is(strong, em) { font-family:var(--zw-font-body); }
+/* 代码与公式不跟着换：等宽/数学字体有各自的度量，混排会破坏对齐。 */
+body[data-zw] .zws-handout-block :is(code, pre, kbd, samp) { font-family:ui-monospace,'Cascadia Mono',Consolas,'SFMono-Regular',monospace; }
+body[data-zw] .zws-handout-block :is(h1, h2, h3, h4, h5, h6) { font-family:var(--zw-font-head); }
+
+/* 视频页的顶栏压缩：定高之后，顶栏每多一行空隙，都直接从播放器高度里扣。
+ * 这里只收紧密度，不隐藏任何入口 —— 课程图谱与检索仍然在，只是不再各自占一整行。
+ * 播放器本身仍在舞台里居中：16:9 的画面放进更高的格子必然有留白，
+ * 那部分属于画面比例，不属于顶栏。 */
+body[data-zw] .zws-reader.is-media .zws-current-section { padding:0 0 8px; }
+body[data-zw] .zws-reader.is-media .zws-current-main { margin-top:6px; }
+body[data-zw] .zws-reader.is-media .zws-content-heading { padding:2px 0 8px; }
+
+/* 视频页是**定高**的一屏：视频栏不再声明 76vh，而是吃掉标题行之后剩下的高度。
+ * 之前 76vh 是相对视口算的，而它住在会滚动的正文里 —— 于是「标题行 + 76vh」
+ * 常常比可视区高一点点，右侧就永远残留一小截滚动。现在把这一段的高度链接到
+ * `.zws-reader` 上：正文本身不滚，只有下面的内容块按需滚。 */
+body[data-zw] .zws-reader.is-media { display:flex; flex-direction:column; overflow:hidden; }
+body[data-zw] .zws-reader.is-media > .zws-content-section { flex:1; min-height:0; display:flex; flex-direction:column; }
+body[data-zw] .zws-reader.is-media .zws-content-heading { flex:none; }
+body[data-zw] .zws-reader.is-media #zws-content-panel { flex:1; min-height:0; display:flex; flex-direction:column; }
+/* 只在宽屏铺满：窄屏（≤900px）视频栏改成上下堆叠，那时高度必须由内容决定 ——
+   在这里无条件写 100% 会把它压扁，与 video.css 的窄屏规则打架。 */
+@media (min-width: 901px) {
+  body[data-zw] .zws-reader.is-media .zws-video { height:100%; max-height:none; min-height:0; }
+}
+
+/* 讲义备注：默认收起，展开后按「保留原话」与「已采纳的改写」两栏列。 */
+/* 备注收成一枚小按钮，点开是浮窗：它回答的是「为什么不是成稿」，属于按需查看的
+   诊断信息，不该和正文抢一整行高度。浮窗用 absolute 定位在按钮下方、限制高度并自己滚动。 */
+body[data-zw] .zws-notes-pop { position:relative; flex:none; }
+body[data-zw] .zws-notes-pop > button { display:inline-flex; align-items:center; min-height:28px; padding:0 9px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-secondary); font:inherit; font-size:11px; white-space:nowrap; cursor:pointer; }
+body[data-zw] .zws-notes-pop > button:hover { border-color:var(--zw-accent); color:var(--zw-text); }
+body[data-zw] .zws-notes-pop > button[aria-expanded="true"] { border-color:var(--zw-accent); color:var(--zw-text); }
+body[data-zw] .zws-notes-pop-panel { position:absolute; z-index:20; top:calc(100% + 6px); right:0; width:min(420px,70vw); max-height:min(420px,60vh); overflow:auto; padding:12px 14px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); box-shadow:0 12px 32px #0002; }
+body[data-zw] .zws-notes-pop-lead { margin:0 0 8px; color:var(--zw-muted); font-size:12px; line-height:1.7; }
+body[data-zw] .zws-notes-pop-panel strong { display:block; margin:8px 0 4px; color:var(--zw-text); font-size:12px; }
+body[data-zw] .zws-notes-pop-panel ul { margin:0; padding-inline-start:16px; color:var(--zw-secondary); font-size:12px; line-height:1.7; }
+body[data-zw] .zws-notes-pop-panel li { margin:3px 0; overflow-wrap:anywhere; }
+body[data-zw] .zws-notes-pop-more { margin:6px 0 0; color:var(--zw-muted); font-size:12px; }
+
+/* 学习页是**固定窗口**：外壳不滚，滚动交给课程目录、正文与其内部区块。
+ *
+ * 为什么不再让整页滚：左侧目录本来是 `position:sticky` + `max-height:calc(100vh - 132px)`，
+ * 那个 132px 是对外壳内边距与顶栏高度的估算。外壳一滚，这层估算就与真实位置脱钩，
+ * 目录会跟着页面一起滑走 —— 表现为「目录明明还在，却要对齐半天」。
+ * 现在把整条链的高度定死：页面撑满面板 → 工作台撑满页面 → 两列各自滚动。
+ */
+body[data-zw] .zw-page[data-page=study],
+body[data-zw] .zw-page[data-page=study] .zw-scroll,
+body[data-zw] .zw-page[data-page=study] .zw-content { height:100%; min-height:0; overflow:hidden; }
+body[data-zw] .zw-page[data-page=study] .zw-content { display:flex; flex-direction:column; padding:24px 34px 0; --zws-study-pad-x:34px; }
+body[data-zw] .zws-study { flex:1; min-height:0; display:flex; flex-direction:column; }
+body[data-zw] .zws-workbench-shell { flex:1; min-height:0; display:flex; flex-direction:column; }
+body[data-zw] .zws-workbench { flex:1; min-height:0; align-items:stretch; }
+body[data-zw] .zws-course-tree { position:static; max-height:none; min-height:0; overflow:hidden; }
+body[data-zw] .zws-reader { min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 4px 30px 0; }
+
+/* 课程概览：点开一门课后，主区先回答「从哪一节开始、哪一节还缺东西」。 */
+body[data-zw] .zws-overview { display:flex; flex-direction:column; gap:18px; padding:4px 0 24px; }
+body[data-zw] .zws-overview-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+body[data-zw] .zws-overview-head h1 { margin:6px 0 4px; font-size:22px; font-weight:600; letter-spacing:-.02em; }
+body[data-zw] .zws-overview-meta { margin:0; color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zws-overview-counts { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:0; border-top:1px solid var(--zw-line); border-bottom:1px solid var(--zw-line); padding:12px 0; }
+body[data-zw] .zws-overview-counts div { display:flex; flex-direction:column; gap:2px; }
+body[data-zw] .zws-overview-counts dt { color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zws-overview-counts dd { margin:0; font-size:19px; font-weight:600; font-variant-numeric:tabular-nums; }
+.zws-overview-counts div[data-tone="ready"] dd { color:#44856a; }
+.zws-overview-counts div[data-tone="noted"] dd { color:#3f6fa8; }
+.zws-overview-counts div[data-tone="pending"] dd { color:#9a7434; }
+body[data-zw] .zws-overview-resume { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:14px 16px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
+body[data-zw] .zws-overview-resume > div { display:grid; gap:3px; min-width:0; }
+body[data-zw] .zws-overview-resume strong { font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+body[data-zw] .zws-overview-resume small { color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zws-overview-list { display:flex; flex-direction:column; }
+body[data-zw] .zws-overview-list-head { display:flex; justify-content:space-between; padding:0 2px 6px; border-bottom:1px solid var(--zw-line); color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zws-overview-row { display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; min-height:44px; padding:8px 2px; border:0; border-bottom:1px solid var(--zw-line); background:transparent; color:var(--zw-text); text-align:left; cursor:pointer; }
+body[data-zw] .zws-overview-row:hover { background:var(--zw-hover); }
+body[data-zw] .zws-overview-row:focus-visible { outline:2px solid var(--zw-accent); outline-offset:-2px; }
+body[data-zw] .zws-overview-row-main { display:flex; align-items:baseline; gap:10px; min-width:0; }
+body[data-zw] .zws-overview-row-main strong { font-size:13px; font-weight:500; overflow-wrap:anywhere; }
+body[data-zw] .zws-overview-row-main small { flex:none; color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zws-overview-row-state { display:inline-flex; align-items:center; gap:6px; flex:none; color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zws-overview-row-state i { width:6px; height:6px; border-radius:50%; background:currentColor; }
+.zws-overview-row[data-status="ready"] .zws-overview-row-state { color:#44856a; }
+.zws-overview-row[data-status="pending"] .zws-overview-row-state { color:#9a7434; }
+body[data-zw] .zws-overview-note { margin:0; color:var(--zw-muted); font-size:12px; }
+@media (max-width:760px) {
+  body[data-zw] .zws-overview-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body[data-zw] .zws-overview-resume { align-items:flex-start; flex-direction:column; }
+  body[data-zw] .zws-overview-row { align-items:flex-start; flex-direction:column; gap:4px; }
+}
+

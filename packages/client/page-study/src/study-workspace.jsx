@@ -7,10 +7,53 @@ import { AiTeaching } from './ai-teaching.jsx';
 import { BranchBoard } from './branch-board.jsx';
 import { KnowledgeBoard, entryForBlock } from "./knowledge-board.jsx";
 import { HlsVideo } from "./hls-video.jsx";
-import { time, lessonWhen } from "./format.js";
+import { time } from "./format.js";
 import { QueryMode, queryModes, defaultQueryMode, queryModeOf, LayerId, defaultSearchLayers, layerLabel, availableLayers, layerRegistry, lineRoles, facetOptions } from "./layers.js";
 import { searchLesson, hitBlockIndexes, lessonCatalog, searchNote } from "./layered-search.js";
-import { corpusRows } from "./corpus.js";
+import { CourseOverview } from './course-overview.jsx';
+import { courseOverview } from './course-overview.js';
+
+/** 上游的学期字段是拼接值（「2026-20271」= 2026-2027 学年第一学期），直接读会像乱码。 */
+function termLabel(course) {
+  const raw = String(course?.termName ?? '').trim();
+  const matched = /^(\d{4})-(\d{4})(\d)$/.exec(raw);
+  if (matched) {
+    // 一行一课，学期不能写成整句：两字缩写足够区分，完整学年留在课程概览里。
+    const season = { '1': '秋', '2': '春', '3': '夏' }[matched[3]] ?? '';
+    return `${matched[1]}–${matched[2].slice(2)} 学年${season ? ' ' + season : ''}`;
+  }
+  return raw || course?.teacher || '课程';
+}
+import { classifyNotes } from './lecture-readiness.js';
+
+/** 讲义备注：一枚小按钮 + 浮窗。点外部即关，避免它一直盖住正文。 */
+function LectureNotes({ lecture }) {
+  const notes = classifyNotes({ failures: lecture?.failures, polishFailures: lecture?.polish?.failures, warnings: lecture?.warnings, polishComplete: lecture?.polish?.complete !== false });
+  const [open, setOpen] = useState(false);
+  const box = React.useRef(null);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const away = event => { if (box.current && !box.current.contains(event.target)) setOpen(false); };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  if (!notes.total) return null;
+  const blocked = notes.blocked.length > 0;
+  return <div className="zws-notes-pop" ref={box}>
+    <button type="button" aria-expanded={open} title={blocked ? '部分知识点保留老师原话' : '改写记录'} onClick={() => setOpen(value => !value)}>
+      备注 {notes.total}
+    </button>
+    {open && <div className="zws-notes-pop-panel" role="dialog" aria-label="讲义备注">
+      <p className="zws-notes-pop-lead">{blocked
+        ? '部分知识点保留了老师原话，其余已成稿。'
+        : '正文已成稿；下面这些是改写时的取舍，供参考。'}</p>
+      {blocked && <><strong>保留原话 {notes.blocked.length} 处</strong><ul>{notes.blocked.slice(0, 8).map((text, i) => <li key={i}>{text}</li>)}</ul>
+        {notes.blocked.length > 8 && <p className="zws-notes-pop-more">另有 {notes.blocked.length - 8} 处未列出。</p>}</>}
+      {notes.advisory.length > 0 && <><strong>已采纳的改写 {notes.advisory.length} 条</strong><ul>{notes.advisory.slice(0, 8).map((text, i) => <li key={i}>{text}</li>)}</ul>
+        {notes.advisory.length > 8 && <p className="zws-notes-pop-more">另有 {notes.advisory.length - 8} 条未列出。</p>}</>}
+    </div>}
+  </div>;
+}
 
 // Keep the unfinished live experience off the UI; enable here when it is ready.
 const LIVE_UI_ENABLED = false;
@@ -55,18 +98,6 @@ const liveWired = (message) => !/未接入|未启用/.test(String(message ?? "")
 const liveReason = (message) => (liveWired(message)
   ? message
   : `${message}这是配置问题而不是网络抖动，重试也一样；课程、回放、整理与讲义都不受影响。`);
-
-function CorpusSearch({ state, controller, onOpen }) {
-  const [text, setText] = useState("");
-  const view = corpusRows(state.corpusHits, state.courses);
-  return <div className="zws-corpus">
-    <label className="zws-tree-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="在已整理的终稿里找" placeholder="在已整理的终稿里找，回车" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void controller.searchCorpus(text); }} /></label>
-    {state.corpusBusy && <p className="zws-tree-hint">正在查找…</p>}
-    {state.corpusError && <p className="zws-tree-hint">{state.corpusError}</p>}
-    {state.corpusHits && !state.corpusBusy && !view.rows.length && <p className="zws-tree-hint">终稿里没有这几个字。</p>}
-    {view.rows.length > 0 && <div className="zws-corpus-list">{view.rows.map((row) => <button type="button" className="zws-corpus-hit" key={`${row.courseId}:${row.subId}`} onClick={() => onOpen(row)}><strong>{row.title}</strong>{row.snippet ? <small>{row.snippet}</small> : null}</button>)}{view.truncated && <p className="zws-tree-hint">只列出前 {view.rows.length} 节</p>}</div>}
-  </div>;
-}
 
 /**
  * 课程目录顶部的「正在直播」折叠区。
@@ -138,50 +169,49 @@ function LiveNowFold({ state, controller, onPick }) {
   </section>;
 }
 
-function CourseTree({ state, controller, onOpenHit, onPickLive, onCourseGraph, onPickLesson, collapsed, onToggle }) {
+function CourseTree({ state, controller, onPickLive, collapsed, onToggle }) {
   const [query, setQuery] = useState("");
   const courses = state.courses.filter((course) => `${course.title} ${course.teacher ?? ""} ${course.termName ?? ""}`.toLowerCase().includes(query.trim().toLowerCase()));
+  // 抽屉只负责「选课」。展开与节次导航归课程概览 —— 同一批节次在两处出现，
+  // 用户就得先决定用哪一个。这里保留的只有一行一课与一个进度分数。
+  useEffect(() => {
+    // 进度分数要先有节次与整理状态才谈得上；不 await，失败也不影响选课。
+    for (const course of state.courses.slice(0, 12)) {
+      if (state.lessonsByCourse[String(course.id)]) continue;
+      void controller.loadCourse(course).catch(() => {});
+    }
+  }, [controller, state.courses, state.lessonsByCourse]);
   // ⚠️ `aria-expanded` 不能挂在这个 aside 上：它只对可交互角色有效，挂在 aside / generic
   //    上会被辅助技术直接丢弃（还会触发 aria 规则告警）。开合状态由里面那颗按钮自己报，
   //    aside 只留「这片区域是什么」。
-  return <aside className={`zws-course-tree${collapsed ? " is-collapsed" : ""}`} aria-label="课程与节次">
+  return <aside className={`zws-course-tree${collapsed ? " is-collapsed" : ""}`} aria-label="课程">
     {collapsed
-      ? <button className="zws-tree-expand" aria-label="展开课程目录" aria-expanded={false} title="展开课程目录" onClick={onToggle}><span aria-hidden="true">⇥</span><span className="zws-tree-expand-text">目录</span></button>
+      ? <button className="zws-tree-expand" aria-label="展开课程目录" aria-expanded={false} title="展开课程目录" onClick={onToggle}><span aria-hidden="true">⇥</span><span className="zws-tree-expand-text">课程</span></button>
       : <>
-        <div className="zws-tree-top"><div><span className="zws-eyebrow">学习空间</span><h2>课程目录</h2></div><span className="zws-course-total">{state.courses.length}</span>{!state.lesson && <GenerationQueue controller={controller} />}<button className="zws-tree-collapse" aria-label="收起课程目录" aria-expanded={true} title="收起课程目录" onClick={onToggle}>⇤</button></div>
-        {/* 直播入口夹在「课程目录」标题与搜索框之间：它答的是「今天有什么可以**现在**看」，
-            而下面整片答的是「往期有什么可以**回头**看」。放进课程列表里会让两种时间语义
-            混在同一份滚动流里，而它自己的折叠区又需要稳定位置 —— 于是给它一段固定的顶栏。 */}
+        <div className="zws-tree-top"><div><span className="zws-eyebrow">学习空间</span><h2>课程</h2></div><span className="zws-course-total">{state.courses.length}</span>{!state.lesson && <GenerationQueue controller={controller} />}<button className="zws-tree-collapse" aria-label="收起课程目录" aria-expanded={true} title="收起课程目录" onClick={onToggle}>⇤</button></div>
         {LIVE_UI_ENABLED && <LiveNowFold state={state} controller={controller} onPick={onPickLive} />}
         <label className="zws-tree-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="查找课程" placeholder="查找课程" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-        <CorpusSearch state={state} controller={controller} onOpen={onOpenHit} />
         <div className="zws-course-list">
-      {courses.map((course) => {
-        const id = String(course.id), isOpen = Boolean(state.expandedCourses[id]), loading = Boolean(state.loadingCourses[id]);
-        // 不可回放的节次在写入控制器时就被丢掉了（`model.js` 的 `loadCourse`），
-        // 所以这里直接渲染，渲染路径上不再过滤。
-        //
-        // 计数只在节次读回来之后才显示：课程表槽位数（概率论 15）和可回放节数
-        // （3）差得很远，先显示前者会在展开的瞬间跳成后者。
-        const lessons = state.lessonsByCourse[id] ?? [], meta = state.lessonMetaByCourse[id];
-        const hidden = state.lessonHiddenByCourse[id] ?? 0;
-        const count = meta ? lessons.length : null;
-        return <section className={`zws-course-group${isOpen ? " is-open" : ""}`} key={id}>
-          <button className="zws-course-toggle" aria-expanded={isOpen} onClick={() => controller.toggleCourse(course)}><span className="zws-chevron" aria-hidden="true">{isOpen ? "⌄" : "›"}</span><span className="zws-course-name"><strong>{course.title}</strong><small>{course.termName ?? course.teacher ?? "课程"}</small></span>{count !== null && <span className="zws-course-count">{count}</span>}</button>
-          {isOpen && <div className="zws-tree-lessons"><button type="button" className="zws-tree-lesson" onClick={() => onCourseGraph(course)}>课程知识图谱总览 ↗</button>{loading && !lessons.length ? <p className="zws-tree-hint">正在读取节次…</p> : lessons.map((lesson) => {
-            const key = `${id}:${lesson.subId}`, status = state.sectionStates[key], selected = state.course?.id === course.id && state.lesson?.id === lesson.id;
-            const job = status?.job ?? (state.activeJob?.courseId === course.id && state.activeJob?.subId === lesson.subId ? state.activeJob : null);
-            const label = job?.state === "queued" ? "排队中" : job?.state === "running" ? "生成中" : status?.parsed ? status.resultStatus === "ready" ? "已整理" : "待完善" : status ? "待整理" : "课堂资料";
-            return <button className={`zws-tree-lesson${selected ? " is-selected" : ""}`} key={lesson.id} aria-current={selected ? "page" : undefined} onClick={() => { onPickLesson(); void controller.selectLesson(lesson, course); }}>
-              <span className={`zws-state-dot${job?.state === "running" ? " is-running" : status?.parsed ? " is-ready" : ""}`} aria-hidden="true" />
-              <span className="zws-tree-lesson-copy"><strong>{lesson.title}</strong><small>{lessonWhen(lesson.startAt)}</small></span><span className="zws-state-label">{label}</span>
+          {courses.map((course) => {
+            const id = String(course.id);
+            const loaded = Boolean(state.lessonsByCourse[id]);
+            const active = String(state.course?.id) === id;
+            const overview = loaded ? courseOverview({ course, lessons: state.lessonsByCourse[id], sectionStates: state.sectionStates, recent: state.recent }) : null;
+            return <button
+              type="button"
+              key={id}
+              className={`zws-course-row${active ? " is-active" : ""}`}
+              aria-current={active ? "page" : undefined}
+              onClick={() => { if (!active) void controller.selectCourse(course); }}
+            >
+              <span className="zws-course-name"><strong>{course.title}</strong><small>{termLabel(course)}</small></span>
+              <span className="zws-course-score">
+                {overview ? `${overview.counts.ready} / ${overview.counts.total}` : "—"}
+              </span>
             </button>;
-          })}{!loading && !lessons.length && <p className="zws-tree-hint">{meta ? meta.complete === false ? "节次未收全，可刷新重试。" : "这门课还没有可回放的节" : "暂无节次"}</p>}{lessons.length > 0 && hidden > 0 && <p className="zws-tree-hint">课程表里另有 {hidden} 个槽位不可回放，已隐藏</p>}{meta?.complete === false && <p className="zws-tree-hint">节次列表尚未收全</p>}</div>}
-        </section>;
-      })}
-      {!courses.length && <div className="zws-tree-empty"><p>{query ? "没有找到匹配课程。" : state.error ? "课程列表暂时无法读取。" : "这里还没有课程。"}</p>{!query && <button className="zws-text" onClick={() => controller.refresh()}>重新读取课程 →</button>}</div>}
-    </div>
-      <div className="zws-tree-footer">{state.coursesMeta?.complete === false && <span>课程列表尚未收全</span>}</div>
+          })}
+          {!courses.length && <div className="zws-tree-empty"><p>{query ? "没有找到匹配课程。" : state.error ? "课程列表暂时无法读取。" : "这里还没有课程。"}</p>{!query && <button className="zws-text" onClick={() => controller.refresh()}>重新读取课程 →</button>}</div>}
+        </div>
       </>}
   </aside>;
 }
@@ -537,38 +567,36 @@ export function StudyWorkspace({ controller, Notice, ModelSettings, safeLink }) 
     <div className="zws-workbench-shell">
       <button className="zws-mobile-tree-toggle" aria-expanded={mobileTree} onClick={() => setMobileTree((value) => !value)}><span>课程目录</span><span>{state.course?.title ?? "选择一门课程"}</span><span aria-hidden="true">{mobileTree ? "⌃" : "⌄"}</span></button>
       <div className={`zws-workbench${mobileTree ? " is-tree-open" : ""}${treeCollapsed ? " is-tree-collapsed" : ""}`}>
-        <CourseTree state={state} controller={controller} onPickLesson={() => setGraphCourseId(null)} onCourseGraph={(course) => { setGraphCourseId(String(course.id)); setMobileTree(false); if (String(state.course?.id) !== String(course.id)) void controller.selectCourse(course); }} collapsed={treeCollapsed} onToggle={() => setTreeCollapsed((value) => !value)} onPickLive={openLive} onOpenHit={async (row) => { const opened = await controller.openCorpusHit(row); if (opened) setQuery(state.corpusQuery || ""); }} />
-        <main className="zws-reader">
+        <CourseTree state={state} controller={controller} collapsed={treeCollapsed} onToggle={() => setTreeCollapsed((value) => !value)} onPickLive={openLive} />
+        <main className={`zws-reader${state.lesson && tab === "视频" && !liveOn && !courseGraphOpen ? " is-media" : ""}`}>
           <Notice>{state.error}</Notice>
-          {state.course && <div className="zws-course-graph-entry"><span>{state.course.title}</span><button type="button" className="zws-button" aria-pressed={courseGraphOpen} onClick={() => setGraphCourseId(courseGraphOpen ? null : String(state.course.id))}>课程知识图谱总览</button></div>}
           {/* 直播分支排在「没有节次」之前：点了直播但还没选节次时，用户要的是直播，
               不是那张「从一节课开始」的引导页 —— 后者会让人以为点击没生效。
               只看 `tab`、不看 `livePick`：`livePick` 是页面重挂载（切走再回来、
               刷新）时会丢的组件内状态，而「我在直播栏」这件事不该跟着它一起丢。 */}
-          {courseGraphOpen ? <CourseGraph key={state.course.id} course={state.course} controller={controller} onClose={() => setGraphCourseId(null)} /> : !state.lesson && liveOn ? liveOnly : !state.lesson ? <div className="zws-reader-empty"><span className="zws-motto-text">海纳江河，启真厚德</span><h1>从一节课开始，搭建自己的知识脉络。</h1><p>展开左侧课程，选择一节课堂。课件、字幕和解析内容会在这里自然汇合。</p><div className="zws-empty-hint"><span>01</span><div><strong>选择课程与节次</strong><small>课程资料会按课堂归档</small></div><span>02</span><div><strong>阅读与整理</strong><small>在同一处查看课件、字幕与讲义</small></div></div></div> : <>
+          {courseGraphOpen ? <CourseGraph key={state.course.id} course={state.course} controller={controller} onClose={() => setGraphCourseId(null)} /> : !state.lesson && liveOn ? liveOnly : !state.lesson && state.course ? <CourseOverview state={state} course={state.course} onPick={(lesson) => { setGraphCourseId(null); void controller.selectLesson(lesson, state.course); }} onGraph={() => setGraphCourseId(String(state.course.id))} /> : !state.lesson ? <div className="zws-reader-empty"><span className="zws-motto-text">海纳江河，启真厚德</span><h1>从一节课开始，搭建自己的知识脉络。</h1><p>展开左侧课程，选择一节课堂。课件、字幕和解析内容会在这里自然汇合。</p><div className="zws-empty-hint"><span>01</span><div><strong>选择课程与节次</strong><small>课程资料会按课堂归档</small></div><span>02</span><div><strong>阅读与整理</strong><small>在同一处查看课件、字幕与讲义</small></div></div></div> : <>
             <header className="zws-current-section">
-              <div className="zws-breadcrumb-row">
-                <div className="zws-breadcrumb"><span>{state.course?.title}</span><span aria-hidden="true">/</span><span>{state.lesson.title}</span></div>
-                {state.result && <div className="zws-search-entry" ref={advancedRef}>
-                  <label className="zws-search-box"><span aria-hidden="true">⌕</span><input type="search" aria-label="查找解析正文" placeholder={tagMode ? "按标签筛（可留空）：如「所有例题」" : "检索本节：正文、讲义、课件…"} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") { setOptionsOpen(false); event.currentTarget.blur(); } }} />{query && <button type="button" className="zws-search-clear" aria-label="清空检索" onClick={() => setQuery("")}>×</button>}</label>
-                  <button type="button" className="zws-search-trigger" aria-expanded={optionsOpen} aria-controls="zws-advanced-popover" onClick={() => setOptionsOpen((value) => !value)}>高级检索</button>
-                  {optionsOpen && <div className="zws-advanced-popover" id="zws-advanced-popover">
-                    <AdvancedSearchPanel state={state} mode={mode} setMode={setMode} role={role} setRole={setRole} facets={facets} setFacets={setFacets} layers={layers} setLayers={setLayers} modeHint={modeHint} tagMode={tagMode} filtersActive={outcome.filtersActive} catalog={catalog} layerOn={layerOn} toggleLayer={toggleLayer} toggleFacet={toggleFacet} />
+              {/* 单行表头：面包屑与整理状态在左，检索与动作在右。
+                  这里刻意不再放「课堂回放」按钮 —— 视频标签本身就是入口，
+                  同一个跳转写两遍只是多一个按钮要读。 */}
+              <div className="zws-current-main">
+                <div className="zws-current-meta">
+                  <div className="zws-breadcrumb"><span>{state.course?.title}</span><span aria-hidden="true">/</span><span>{state.lesson.title}</span></div>
+                  <span className={`zws-current-state${state.lecture?.chapters?.length ? " is-ready" : ""}`}><i />{ownRunning ? state.job.state === "queued" ? "等待生成" : "正在生成" : state.lecture?.chapters?.length ? "讲义可读" : state.result ? "解析完成，待生成讲义" : "等待整理"}</span>
+                </div>
+                <div className="zws-current-actions">
+                  {state.result && <div className="zws-search-entry" ref={advancedRef}>
+                    <label className="zws-search-box"><span aria-hidden="true">⌕</span><input type="search" aria-label="查找解析正文" placeholder={tagMode ? "按标签筛（可留空）：如「所有例题」" : "检索本节：正文、讲义、课件…"} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") { setOptionsOpen(false); event.currentTarget.blur(); } }} />{query && <button type="button" className="zws-search-clear" aria-label="清空检索" onClick={() => setQuery("")}>×</button>}</label>
+                    <button type="button" className="zws-search-trigger" aria-expanded={optionsOpen} aria-controls="zws-advanced-popover" onClick={() => setOptionsOpen((value) => !value)}>高级检索</button>
+                    {optionsOpen && <div className="zws-advanced-popover" id="zws-advanced-popover">
+                      <AdvancedSearchPanel state={state} mode={mode} setMode={setMode} role={role} setRole={setRole} facets={facets} setFacets={setFacets} layers={layers} setLayers={setLayers} modeHint={modeHint} tagMode={tagMode} filtersActive={outcome.filtersActive} catalog={catalog} layerOn={layerOn} toggleLayer={toggleLayer} toggleFacet={toggleFacet} />
+                    </div>}
                   </div>}
-                </div>}
+                  <LectureNotes lecture={state.lecture} />
+                  <GenerationQueue controller={controller} />
+                  <ModelSettings controller={controller} requiresVision={Boolean(state.content?.slides?.items?.length)} disabled={running || state.busy} generationDisabled={state.busy || ownRunning || state.contentLoading || !state.content || state.content.slides.meta.complete !== true || state.content.subtitles.meta.complete !== true} onGenerate={() => controller.start()} label={ownRunning ? state.job.state === "queued" ? "已加入队列" : "正在生成讲义" : state.result ? "重新生成讲义" : "生成讲义"} />
+                </div>
               </div>
-              {/* 只有**一行**表头。
-                  课程名与节次名已经在左侧目录里高亮着，这里再写一遍大标题就是同一件事说两次，
-                  而它占掉的两行高度是从主视图（视频/课件）身上割的肉。留下的这一行是
-                  目录里没有的信息：整理状态、时间、教师，以及右侧的动作。
-                  时间取不到时整格不出（`lessonWhen` 兜底的「课堂学习」在这里没有信息量）。 */}
-              <div className="zws-current-main"><div className="zws-current-meta"><span className={`zws-current-state${state.result?.status === "ready" ? " is-ready" : ""}`}><i />{ownRunning ? state.job.state === "queued" ? "等待生成" : "正在生成" : state.result ? state.result.status === "ready" ? "学习资料已整理" : "解析部分完成" : "等待整理"}</span>{state.lesson.startAt && <span className="zws-current-when">{lessonWhen(state.lesson.startAt)}{state.lesson.lecturerName ? ` · ${state.lesson.lecturerName}` : ""}</span>}</div><div className="zws-current-actions"><GenerationQueue controller={controller} />
-                {/* `state.live` 是控制器按 courseId/subId 从 `liveToday` **派生**出来的
-                    （见 `model.js` 的 `liveOf`），所以它非空就等于「这一节此刻真在播」。
-                    用它做一份就地入口：用户已经在这节回放上，不必再回头去左侧目录里
-                    找同一节课。排在「课堂回放」左边 —— 直播是**过时就没了**的那一个。 */}
-                {LIVE_UI_ENABLED && state.live && <button className="zws-button" onClick={() => openLive(state.live)}><span aria-hidden="true">◉</span> 正在直播</button>}
-                {state.lesson.videoUrl && <button className="zws-button" onClick={() => { setScreen("replay"); setTab("视频"); }}><span aria-hidden="true">▷</span> 课堂回放</button>}<ModelSettings controller={controller} requiresVision={Boolean(state.content?.slides?.items?.length)} disabled={running || state.busy} generationDisabled={state.busy || ownRunning || state.contentLoading || !state.content || state.content.slides.meta.complete !== true || state.content.subtitles.meta.complete !== true} onGenerate={() => controller.start()} label={ownRunning ? state.job.state === "queued" ? "已加入队列" : "正在生成讲义" : state.result ? "重新生成讲义" : "生成讲义"} /></div></div>
             </header>
             {state.result && searching && <div className="zws-search-drawer" id="zws-search-drawer">
               <SearchResults outcome={outcome} jumpToHit={jumpToHit} />
@@ -576,7 +604,7 @@ export function StudyWorkspace({ controller, Notice, ModelSettings, safeLink }) 
             <section className="zws-content-section">
               {/* 「直播」栏的标题不带「当前课堂」：它可能和下面这一节的资料无关
                   （用户可以在 A 节的正文里看 B 节的直播，`loadLiveStreams` 不动选中节次）。 */}
-              <div className="zws-content-heading"><div><span className="zws-eyebrow">{tab === "视频" && liveOn ? "此刻直播" : "当前课堂"}</span><h2>{tab === "视频" ? (liveOn ? "课堂直播" : "课堂视频") : tab}</h2></div><div className="zws-content-tools">{LIVE_UI_ENABLED && tab === "视频" && (state.live || livePick) && <div className="zws-content-switch" role="group" aria-label="画面"><button type="button" aria-pressed={!liveOn} onClick={() => setScreen("replay")}>回放</button><button type="button" aria-pressed={liveOn} onClick={() => openLive(state.live ?? livePick)}>直播</button></div>}<ContentTabs tab={tab} setTab={setTab} /><button className="zws-icon-button" title="刷新课堂" aria-label="刷新课堂" disabled={state.loading || state.busy} onClick={() => controller.refresh()}>↻</button></div></div>
+              <div className="zws-content-heading"><div><span className="zws-eyebrow">{tab === "视频" && liveOn ? "此刻直播" : "当前课堂"}</span><h2>{tab === "视频" ? (liveOn ? "课堂直播" : "课堂视频") : tab}</h2></div><div className="zws-content-tools">{LIVE_UI_ENABLED && tab === "视频" && (state.live || livePick) && <div className="zws-content-switch" role="group" aria-label="画面"><button type="button" aria-pressed={!liveOn} onClick={() => setScreen("replay")}>回放</button><button type="button" aria-pressed={liveOn} onClick={() => openLive(state.live ?? livePick)}>直播</button></div>}<ContentTabs tab={tab} setTab={setTab} /><button type="button" className="zws-icon-button" title="课程知识图谱" aria-label="课程知识图谱" aria-pressed={courseGraphOpen} onClick={() => setGraphCourseId(courseGraphOpen ? null : String(state.course.id))}>◎</button><button className="zws-icon-button" title="刷新课堂" aria-label="刷新课堂" disabled={state.loading || state.busy} onClick={() => controller.refresh()}>↻</button></div></div>
               {/* 直播栏**不排**在 `contentLoading` 后面：它读的是直播网关，不是这一节的
                   课件与字幕。等一份跟它无关的请求，只会让点了直播的人对着「正在读取课件
                   与字幕…」发呆 —— 而那两样东西本来就不是他要的。 */}
