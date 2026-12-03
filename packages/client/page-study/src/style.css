@@ -231,12 +231,13 @@ body[data-zw] .zws-breadcrumb { display:flex; align-items:center; gap:8px; overf
 body[data-zw] .zws-breadcrumb span:last-child { overflow:hidden; color:var(--zw-secondary); text-overflow:ellipsis; }
 /* 单行表头：左侧信息可收缩，右侧动作序列不被压缩。 */
 body[data-zw] .zws-current-main { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:34px; }
-body[data-zw] .zws-current-meta { display:flex; align-items:center; gap:10px; min-width:0; overflow:hidden; }
+body[data-zw] .zws-current-meta { display:flex; align-items:center; gap:10px; min-width:0; flex:1 1 auto; overflow:hidden; }
+body[data-zw] .zws-breadcrumb-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--zw-secondary); }
 body[data-zw] .zws-current-when { overflow:hidden; color:var(--zw-muted); font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
-body[data-zw] .zws-current-state { display:inline-flex; flex:none; align-items:center; gap:6px; color:var(--zw-secondary); font-size:11px; }
+body[data-zw] .zws-current-state { display:inline-flex; flex:none; align-items:center; gap:6px; color:var(--zw-secondary); font-size:11px; white-space:nowrap; }
 body[data-zw] .zws-current-state i { width:6px; height:6px; border-radius:50%; background:#b88a4a; }
 body[data-zw] .zws-current-state.is-ready i { background:#44856a; }
-body[data-zw] .zws-current-actions { display:flex; align-items:center; gap:8px; flex:none; margin-left:auto; }
+body[data-zw] .zws-current-actions { display:flex; align-items:center; gap:8px; flex:none; flex-wrap:nowrap; margin-left:auto; }
 body[data-zw] .zws-progress { margin-top:12px; padding:9px 11px; border-radius:6px; background:var(--zw-soft); font-size:11px; }
 body[data-zw] .zws-content-section { min-width:0; }
 body[data-zw] .zws-content-heading { display:flex; align-items:end; justify-content:space-between; gap:16px; padding:2px 0 8px; border-bottom:1px solid var(--zw-line); }
@@ -528,9 +529,9 @@ body[data-zw] .zws-hit:hover .zws-hit-text { color:var(--zw-text); }
 body[data-zw][data-ds-dark-theme] .zws-filter-panel { background:color-mix(in srgb,var(--zw-surface) 80%,var(--zw-bg)); }
 body[data-zw][data-ds-dark-theme] .zws-results { background:color-mix(in srgb,var(--zw-bg) 70%,var(--zw-surface)); }
 body[data-zw] .zws-breadcrumb-row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; }
-body[data-zw] .zws-breadcrumb { min-width:0; }
-body[data-zw] .zws-search-entry { position:relative; display:flex; flex:0 0 auto; align-items:center; gap:8px; min-width:0; }
-body[data-zw] .zws-search-box { display:flex; align-items:center; gap:6px; width:252px; max-width:44vw; min-width:0; padding:0 9px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-muted); font-size:11px; transition:border-color .15s; }
+body[data-zw] .zws-breadcrumb { min-width:7em; flex:0 1 auto; }
+body[data-zw] .zws-search-entry { position:relative; display:flex; flex:0 1 auto; align-items:center; gap:8px; min-width:0; }
+body[data-zw] .zws-search-box { display:flex; align-items:center; gap:6px; width:200px; max-width:30vw; min-width:88px; flex:0 1 200px; padding:0 9px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-muted); font-size:11px; transition:border-color .15s; }
 /* 焦点环画在外层 .zws-search-box 上，而不是里面的 input 上：input 是无边框、无内边距的
    裸输入区，它的 outline 会紧贴文字、钻到放大镜图标与「×」下面，看起来像渲染错位。
    外层是用户认知里的「整个搜索框」，环画在它的圆角外沿才和按钮、tab 的焦点环一致。
@@ -934,6 +935,16 @@ body[data-zw] :is(.zws-qz-page, .zws-qz) .zws-models-sr-only {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* 从节次回到课程首页：贴着面包屑左侧，尺寸与相邻文本一致，不抢视觉。 */
+body[data-zw] .zws-back-to-course { display:inline-flex; align-items:center; gap:5px; flex:none; padding:3px 8px; margin-right:2px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-secondary); font:inherit; font-size:12px; cursor:pointer; }
+body[data-zw] .zws-back-to-course:hover { border-color:var(--zw-accent); color:var(--zw-text); }
+body[data-zw] .zws-overview-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+body[data-zw] .zws-overview-batch { margin:0; color:var(--zw-secondary); font-size:12px; }
+body[data-zw] .zws-overview-item { display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--zw-line); }
+body[data-zw] .zws-overview-item > .zws-overview-row { flex:1; min-width:0; border-bottom:0; }
+body[data-zw] .zws-overview-generate { flex:none; padding:3px 9px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-secondary); font:inherit; font-size:12px; cursor:pointer; }
+body[data-zw] .zws-overview-generate:hover { border-color:var(--zw-accent); color:var(--zw-text); }
+
 /* 首行缩进只给真正的段落。列表、代码、公式、表格与引用都不缩进 ——
  * 缩进它们会把版式打乱（列表项已经有自己的缩进，再叠 2em 会掉到第二层）。 */
 body[data-zw] .zws-handout-block [class*="_markdown_"] { font-size:14px; line-height:1.5; text-indent:0; }

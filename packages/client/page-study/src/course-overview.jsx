@@ -20,8 +20,10 @@ function termLabel(course) {
  * @param course - 当前课程。
  * @param onPick - 打开某一讲。
  * @param onGraph - 打开课程知识图谱。
+ * @param onGeneratePending - 为本门课所有待整理的节次排队生成。
+ * @param onGenerateOne - 只生成某一讲。
  */
-export function CourseOverview({ state, course, onPick, onGraph }) {
+export function CourseOverview({ state, course, onPick, onGraph, onGeneratePending, onGenerateOne }) {
   const id = String(course.id);
   const overview = courseOverview({
     course,
@@ -33,6 +35,12 @@ export function CourseOverview({ state, course, onPick, onGraph }) {
   });
   const { counts, resume, next, rows, incomplete } = overview;
   const loading = Boolean(state.loadingCourses[id]);
+  const batch = state.batch;
+  const batchRunning = Boolean(batch?.active);
+  // 可批量整理的节次：待整理、且上游确有资料（没有回放也没有课件的生成只会空转）。
+  const generatable = rows.filter((row) => row.status === 'pending' && !['running', 'queued'].includes(row.phase)
+    && (row.lesson?.videoUrl || row.lesson?.resources?.pptUrl));
+  const busyCount = rows.filter((row) => ['running', 'queued'].includes(row.phase)).length;
   return <section className="zws-overview" aria-label={course.title + ' 课程概览'}>
     <header className="zws-overview-head">
       <div>
@@ -40,8 +48,22 @@ export function CourseOverview({ state, course, onPick, onGraph }) {
         <h1>{course.title}</h1>
         <p className="zws-overview-meta">{[termLabel(course), course.teacher].filter(Boolean).join(' · ') || '课程概览'}</p>
       </div>
-      <button type="button" className="zws-button" onClick={onGraph}>课程知识图谱</button>
+      <div className="zws-overview-actions">
+        <button type="button" className="zws-button" onClick={onGraph}>课程知识图谱</button>
+        <button
+          type="button"
+          className="zws-button"
+          disabled={batchRunning || !generatable.length}
+          title={generatable.length ? `为 ${generatable.length} 个待整理节次排队生成` : '没有待整理的节次'}
+          onClick={() => onGeneratePending?.()}
+        >{batchRunning ? '正在排队…' : `批量整理待整理（${generatable.length}）`}</button>
+      </div>
     </header>
+    {(batch || busyCount > 0) && <p className="zws-overview-batch" role="status">
+      {batchRunning
+        ? `已入队 ${batch.done} / ${batch.total}${batch.failed ? `（失败 ${batch.failed}）` : ''}`
+        : busyCount > 0 ? `${busyCount} 节正在生成` : `本轮已提交 ${batch?.total ?? 0} 节${batch?.failed ? `，失败 ${batch.failed}` : ''}`}
+    </p>}
     <dl className="zws-overview-counts" data-count="5">
       <div><dt>节次</dt><dd>{counts.total}</dd></div>
       <div data-tone="ready"><dt>可读</dt><dd>{counts.ready}</dd></div>
@@ -59,13 +81,18 @@ export function CourseOverview({ state, course, onPick, onGraph }) {
     </div>}
     <div className="zws-overview-list">
       <div className="zws-overview-list-head"><span>节次</span><span>整理状态</span></div>
-      {loading && !rows.length ? <p className="zws-tree-hint">正在读取节次…</p> : rows.map((row) =>
-        <button type="button" className="zws-overview-row" key={row.subId} data-status={row.status} onClick={() => onPick(row.lesson)}>
-          <span className="zws-overview-row-main"><strong>{row.title}</strong><small>{lessonWhen(row.when)}</small></span>
-          <span className="zws-overview-row-state" data-tone={row.status}><i aria-hidden="true" />{row.label}</span>
-        </button>)
+      {loading && !rows.length ? <p className="zws-tree-hint">正在读取节次…</p> : rows.map((row) => {
+        const canGenerate = row.status === 'pending' && !['running', 'queued'].includes(row.phase)
+          && Boolean(row.lesson?.videoUrl || row.lesson?.resources?.pptUrl);
+        return <div className="zws-overview-item" key={row.subId}>
+          <button type="button" className="zws-overview-row" data-status={row.status} onClick={() => onPick(row.lesson)}>
+            <span className="zws-overview-row-main"><strong>{row.title}</strong><small>{lessonWhen(row.when)}</small></span>
+            <span className="zws-overview-row-state" data-tone={row.status}><i aria-hidden="true" />{row.label}</span>
+          </button>
+          {canGenerate && <button type="button" className="zws-overview-generate" title="生成这一讲的讲义" onClick={() => onGenerateOne?.(row.lesson)}>整理</button>}
+        </div>;
+      })
       }
-      {!loading && !rows.length && <p className="zws-tree-hint">这门课还没有可回放的节。</p>}
     </div>
     {(counts.hidden > 0 || incomplete) && <p className="zws-overview-note">{[counts.hidden > 0 ? '课程表里另有 ' + counts.hidden + ' 个槽位不可回放' : null, incomplete ? '节次列表尚未收全' : null].filter(Boolean).join('；')}</p>}
   </section>;
