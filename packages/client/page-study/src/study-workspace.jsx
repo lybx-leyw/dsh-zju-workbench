@@ -574,14 +574,17 @@ export function StudyWorkspace({ controller, Notice, ModelSettings, safeLink }) 
               不是那张「从一节课开始」的引导页 —— 后者会让人以为点击没生效。
               只看 `tab`、不看 `livePick`：`livePick` 是页面重挂载（切走再回来、
               刷新）时会丢的组件内状态，而「我在直播栏」这件事不该跟着它一起丢。 */}
-          {courseGraphOpen ? <CourseGraph key={state.course.id} course={state.course} controller={controller} onClose={() => setGraphCourseId(null)} /> : !state.lesson && liveOn ? liveOnly : !state.lesson && state.course ? <CourseOverview state={state} course={state.course} onPick={(lesson) => { setGraphCourseId(null); void controller.selectLesson(lesson, state.course); }} onGraph={() => setGraphCourseId(String(state.course.id))} /> : !state.lesson ? <div className="zws-reader-empty"><span className="zws-motto-text">海纳江河，启真厚德</span><h1>从一节课开始，搭建自己的知识脉络。</h1><p>展开左侧课程，选择一节课堂。课件、字幕和解析内容会在这里自然汇合。</p><div className="zws-empty-hint"><span>01</span><div><strong>选择课程与节次</strong><small>课程资料会按课堂归档</small></div><span>02</span><div><strong>阅读与整理</strong><small>在同一处查看课件、字幕与讲义</small></div></div></div> : <>
+          {courseGraphOpen ? <CourseGraph key={state.course.id} course={state.course} controller={controller} onClose={() => setGraphCourseId(null)} /> : !state.lesson && liveOn ? liveOnly : !state.lesson && state.course ? <CourseOverview state={state} course={state.course} onPick={(lesson) => { setGraphCourseId(null); void controller.selectLesson(lesson, state.course); }} onGraph={() => setGraphCourseId(String(state.course.id))} onGeneratePending={() => void controller.generatePending()} onGenerateOne={async (lesson) => { await controller.selectLesson(lesson, state.course); await controller.start(); }} /> : !state.lesson ? <div className="zws-reader-empty"><span className="zws-motto-text">海纳江河，启真厚德</span><h1>从一节课开始，搭建自己的知识脉络。</h1><p>展开左侧课程，选择一节课堂。课件、字幕和解析内容会在这里自然汇合。</p><div className="zws-empty-hint"><span>01</span><div><strong>选择课程与节次</strong><small>课程资料会按课堂归档</small></div><span>02</span><div><strong>阅读与整理</strong><small>在同一处查看课件、字幕与讲义</small></div></div></div> : <>
             <header className="zws-current-section">
               {/* 单行表头：面包屑与整理状态在左，检索与动作在右。
                   这里刻意不再放「课堂回放」按钮 —— 视频标签本身就是入口，
                   同一个跳转写两遍只是多一个按钮要读。 */}
               <div className="zws-current-main">
                 <div className="zws-current-meta">
-                  <div className="zws-breadcrumb"><span>{state.course?.title}</span><span aria-hidden="true">/</span><span>{state.lesson.title}</span></div>
+                  <button type="button" className="zws-back-to-course" onClick={() => controller.backToCourse()} title={`返回 ${state.course?.title ?? '课程'} 概览`}><span aria-hidden="true">←</span>课程</button>
+                  {/* 只留节次名：课程名在左侧列表里高亮着，也在上面那颗返回按钮的提示里，
+                      再写一遍会把节次名挤成一个字。 */}
+                  <div className="zws-breadcrumb"><span className="zws-breadcrumb-title">{state.lesson.title}</span></div>
                   <span className={`zws-current-state${state.lecture?.chapters?.length ? " is-ready" : ""}`}><i />{ownRunning ? state.job.state === "queued" ? "等待生成" : "正在生成" : state.lecture?.chapters?.length ? "讲义可读" : state.result ? "解析完成，待生成讲义" : "等待整理"}</span>
                 </div>
                 <div className="zws-current-actions">

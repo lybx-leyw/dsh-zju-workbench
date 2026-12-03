@@ -1,6 +1,6 @@
 import { createQuestionBankController } from './question-bank-client.js';
 ﻿export function createStudyController(call, navigation) {
-  let state = { loading: true, user: null, courses: [], lessons: [], course: null, lesson: null, content: null, result: null, job: null, activeJob: null, jobs: [], queueOpen: false, error: null, busy: false, sectionLoading: false, contentLoading: false, coursesMeta: null, lessonsMeta: null, lessonsByCourse: {}, lessonMetaByCourse: {}, lessonHiddenByCourse: {}, loadingCourses: {}, sectionStates: {}, expandedCourses: {}, lecture: null, lectureBusy: false, lecturePhase: null, polishBusy: false, quiz: null, quizBusy: false, note: null, noteBusy: false, noteWired: true, schedule: null, scheduleMeta: null, scheduleLoading: false, scheduleError: null, corpusHits: null, corpusQuery: "", corpusBusy: false, corpusError: null, recent: null, recentLoading: false, recentError: null, review: null, reviewTruncated: false, reviewLoading: false, reviewError: null, focusTab: null, live: null, liveBusy: false, liveError: null, liveStreams: null, liveToday: null, liveTodayLoading: false };
+  let state = { loading: true, user: null, courses: [], lessons: [], course: null, lesson: null, content: null, result: null, job: null, activeJob: null, jobs: [], queueOpen: false, error: null, busy: false, sectionLoading: false, contentLoading: false, coursesMeta: null, lessonsMeta: null, lessonsByCourse: {}, lessonMetaByCourse: {}, lessonHiddenByCourse: {}, loadingCourses: {}, sectionStates: {}, expandedCourses: {}, lecture: null, lectureBusy: false, lecturePhase: null, polishBusy: false, quiz: null, quizBusy: false, note: null, noteBusy: false, noteWired: true, schedule: null, scheduleMeta: null, scheduleLoading: false, scheduleError: null, corpusHits: null, corpusQuery: "", corpusBusy: false, corpusError: null, recent: null, recentLoading: false, recentError: null, review: null, reviewTruncated: false, reviewLoading: false, reviewError: null, focusTab: null, live: null, liveBusy: false, liveError: null, liveStreams: null, liveToday: null, liveTodayLoading: false, batch: null };
   const listeners = new Set(), lifetime = new AbortController();
   let closed = false, selection = 0, account = 0, timer = null, polling = false, scheduleTicket = 0, corpusTicket = 0, recentTicket = 0, reviewTicket = 0, liveTodayTicket = 0, liveStreamsTicket = 0;
   const lessonLoads = new Map();
@@ -494,6 +494,61 @@ import { createQuestionBankController } from './question-bank-client.js';
       }
     },
     setQueueOpen(open) { update({ queueOpen: open }); },
+    /**
+     * 回到当前课程的概览页：清掉选中节次，但保留课程与已加载的节次。
+     *
+     * 不能复用 selectCourse —— 它会把 course 也清成新的、并重新拉一遍节次，
+     * 而用户只是「关掉这一节」，课程上下文应当原地保留。
+     */
+    backToCourse() {
+      if (!state.course) return;
+      selection++;
+      update({ lesson: null, content: null, result: null, lecture: null, lectureBusy: false, lecturePhase: null, polishBusy: false, quiz: null, quizBusy: false, note: null, noteBusy: false, noteWired: true, job: null, error: null, contentLoading: false, live: null, liveStreams: null, liveBusy: false, liveError: null });
+    },
+    /**
+     * 为本门课里所有「待整理」的节次排队生成讲义。
+     *
+     * 只挑还没有产物的节次：已整理的不重跑，暂无资料（上游没有回放也没有课件）
+     * 的不提交 —— 那类节次生成必然空转。队列由宿主侧串行推进，这里只负责入队。
+     *
+     * @returns 入队数量；0 表示没有可整理的节次。
+     */
+    async generatePending() {
+      const course = state.course;
+      if (!course) return 0;
+      const id = String(course.id);
+      const lessons = state.lessonsByCourse[id] ?? [];
+      const pending = lessons.filter((lesson) => {
+        const section = state.sectionStates[id + ':' + lesson.subId];
+        if (section?.job && ['queued', 'running'].includes(section.job.state)) return false;
+        if (section?.parsed) return false;
+        return Boolean(lesson.videoUrl || lesson.resources?.pptUrl);
+      });
+      if (!pending.length) return 0;
+      const snapshot = { total: pending.length, done: 0, failed: 0, startedAt: Date.now(), active: true };
+      update({ batch: snapshot, queueOpen: true, error: null });
+      for (const lesson of pending) {
+        if (closed) break;
+        try {
+          const job = await request('start', {
+            courseId: course.id, subId: lesson.subId,
+            context: course.title + '-' + lesson.title,
+            courseTitle: course.title, lessonTitle: lesson.title,
+          });
+          const sectionKey = id + ':' + lesson.subId;
+          update({
+            jobs: [...state.jobs.filter((row) => row.id !== job.id && !(row.courseId === job.courseId && row.subId === job.subId)), job],
+            sectionStates: { ...state.sectionStates, [sectionKey]: { ...state.sectionStates[sectionKey], job } },
+            batch: state.batch ? { ...state.batch, done: state.batch.done + 1 } : null,
+          });
+        } catch (e) {
+          update({ batch: state.batch ? { ...state.batch, done: state.batch.done + 1, failed: state.batch.failed + 1 } : null });
+        }
+      }
+      update({ batch: state.batch ? { ...state.batch, active: false } : null });
+      schedule();
+      return pending.length;
+    },
     async openTask(job) {
       const course = state.courses.find(row => String(row.id) === String(job.courseId));
       if (!course) return;
