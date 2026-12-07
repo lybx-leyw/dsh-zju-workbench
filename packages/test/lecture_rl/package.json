@@ -1,0 +1,35 @@
+{
+  "name": "@lybx-leyw/dsh-zju-test-lecture-rl",
+  "version": "0.1.0",
+  "description": "讲义实验室：把知识库里的历史记录导出为 jsonl，并用实验台自己的模型与并发配置按阶段重放，为 agentic RL 提供对照数据（只新增记录，不改已生成讲义）",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "README.md",
+    "src/",
+    "cordis.patch.yml",
+    "lib/"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lybx-leyw/dsh-zju-workbench.git",
+    "directory": "packages/test/lecture_rl"
+  },
+  "license": "GPL-3.0-or-later",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "external": [
+        "@lybx-leyw/dsh-zju-ui-shared"
+      ]
+    }
+  }
+}
