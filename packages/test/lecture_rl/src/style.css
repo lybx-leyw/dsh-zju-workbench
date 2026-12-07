@@ -1,0 +1,119 @@
+/* 讲义重跑实验台：沿用与学习页一致的 token，不引入新色板。 */
+body[data-zw] .zwrl { display:flex; flex-direction:column; gap:16px; padding:24px clamp(16px, 3vw, 36px); color:var(--zw-text); }
+body[data-zw] .zwrl-local-nav { display:flex; flex-wrap:wrap; gap:8px; margin:12px clamp(16px, 3vw, 36px) 0; }
+body[data-zw] .zwrl-local-nav button { padding:6px 12px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-text); font:inherit; cursor:pointer; }
+body[data-zw] .zwrl-local-nav button[aria-pressed="true"] { color:var(--zw-on-accent); background:var(--zw-accent); border-color:var(--zw-accent); }
+body[data-zw] .zwrl-local-nav button:disabled { opacity:.5; cursor:not-allowed; }
+body[data-zw] .zwrl-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
+body[data-zw] .zwrl-eyebrow { display:block; color:var(--zw-muted); font-size:11px; letter-spacing:.08em; }
+body[data-zw] .zwrl-head h1 { margin:6px 0 6px; font-size:22px; font-weight:600; letter-spacing:-.02em; }
+body[data-zw] .zwrl-head p { margin:0; max-width:64ch; color:var(--zw-secondary); font-size:12px; line-height:1.7; }
+body[data-zw] .zwrl-actions { display:flex; gap:8px; flex:none; }
+body[data-zw] .zwrl-actions button, body[data-zw] .zwrl-primary { padding:6px 12px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-text); font:inherit; font-size:12px; cursor:pointer; }
+body[data-zw] .zwrl-actions button:hover, body[data-zw] .zwrl-primary:hover { border-color:var(--zw-accent); }
+body[data-zw] .zwrl-primary { background:var(--zw-accent); color:var(--zw-on-accent); border-color:var(--zw-accent); font-weight:600; }
+body[data-zw] .zwrl-primary:disabled, body[data-zw] .zwrl-actions button:disabled { opacity:.5; cursor:not-allowed; }
+body[data-zw] .zwrl-error { margin:0; padding:8px 10px; border:1px solid var(--zw-danger); border-radius:6px; color:var(--zw-danger); font-size:12px; }
+body[data-zw] .zwrl-note { margin:0; color:var(--zw-muted); font-size:12px; line-height:1.7; }
+body[data-zw] .zwrl-grid { display:grid; grid-template-columns:minmax(0, 1fr) minmax(320px, 440px); gap:20px; align-items:start; }
+body[data-zw] .zwrl-list { display:flex; flex-direction:column; border-top:1px solid var(--zw-line); }
+body[data-zw] .zwrl-list-head { display:flex; justify-content:space-between; padding:6px 2px; color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zwrl-row { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:8px 4px; border:0; border-bottom:1px solid var(--zw-line); background:transparent; color:inherit; text-align:left; font:inherit; cursor:pointer; }
+body[data-zw] .zwrl-row:hover { background:var(--zw-hover); }
+body[data-zw] .zwrl-row[aria-pressed="true"] { background:var(--zw-soft); }
+body[data-zw] .zwrl-row-main { display:grid; gap:2px; min-width:0; }
+body[data-zw] .zwrl-row-main strong { font-size:13px; font-weight:500; overflow-wrap:anywhere; }
+body[data-zw] .zwrl-row-main small { color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zwrl-row-runs { flex:none; color:var(--zw-secondary); font-size:12px; font-variant-numeric:tabular-nums; }
+body[data-zw] .zwrl-panel { display:flex; flex-direction:column; gap:12px; padding:14px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
+body[data-zw] .zwrl-panel h2 { margin:0; font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+body[data-zw] .zwrl-panel h3 { margin:6px 0 0; font-size:13px; font-weight:600; }
+body[data-zw] .zwrl-meta { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin:0; }
+body[data-zw] .zwrl-meta div { display:flex; flex-direction:column; gap:2px; }
+body[data-zw] .zwrl-meta dt { color:var(--zw-muted); font-size:11px; }
+body[data-zw] .zwrl-meta dd { margin:0; font-size:13px; font-variant-numeric:tabular-nums; }
+body[data-zw] .zwrl-form { display:flex; flex-direction:column; gap:8px; }
+body[data-zw] .zwrl-form label { display:flex; flex-direction:column; gap:4px; color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zwrl-form input, body[data-zw] .zwrl-form select { min-height:30px; padding:4px 8px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-bg); color:var(--zw-text); font:inherit; font-size:12px; }
+body[data-zw] .zwrl-runs { display:flex; flex-direction:column; gap:8px; margin:0; padding:0; list-style:none; }
+body[data-zw] .zwrl-runs li { display:grid; gap:3px; padding:8px 10px; border:1px solid var(--zw-line); border-left-width:3px; border-radius:6px; background:var(--zw-bg); }
+body[data-zw] .zwrl-runs li[data-ok="true"] { border-left-color:#44856a; }
+body[data-zw] .zwrl-runs li[data-ok="false"] { border-left-color:var(--zw-danger); }
+body[data-zw] .zwrl-runs strong { font-size:12px; font-weight:600; }
+body[data-zw] .zwrl-runs small { color:var(--zw-muted); font-size:11px; }
+body[data-zw] .zwrl-runs p { margin:2px 0 0; color:var(--zw-danger); font-size:12px; }
+body[data-zw] .zwrl-runs pre { margin:2px 0 0; max-height:160px; overflow:auto; padding:6px 8px; border-radius:4px; background:var(--zw-soft); color:var(--zw-secondary); font-size:11px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media (max-width: 900px) {
+  body[data-zw] .zwrl-grid { grid-template-columns:minmax(0, 1fr); }
+  body[data-zw] .zwrl-head { flex-direction:column; }
+}
+/* 模型配置条：只读展示学习页保存的那套，不提供编辑入口。 */
+body[data-zw] .zwrl-models { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 12px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
+body[data-zw] .zwrl-models-label { color:var(--zw-muted); font-size:11px; letter-spacing:.06em; }
+body[data-zw] .zwrl-models ul { display:flex; gap:14px; flex-wrap:wrap; margin:0; padding:0; list-style:none; }
+body[data-zw] .zwrl-models li { display:inline-flex; align-items:baseline; gap:6px; font-size:12px; }
+body[data-zw] .zwrl-models li em { color:var(--zw-secondary); font-style:normal; font-variant-numeric:tabular-nums; }
+body[data-zw] .zwrl-models-total { margin-left:auto; color:var(--zw-secondary); font-size:12px; }
+/* 模型配置面板：实验台的私有配置，落在 <root>/models.json。 */
+body[data-zw] .zwrl-settings { display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
+body[data-zw] .zwrl-settings-head { display:flex; align-items:center; gap:10px; }
+body[data-zw] .zwrl-settings-head strong { font-size:13px; font-weight:600; }
+body[data-zw] .zwrl-settings-head span { color:var(--zw-muted); font-size:12px; }
+body[data-zw] .zwrl-settings-head button { margin-left:auto; padding:3px 9px; border:1px solid var(--zw-line); border-radius:6px; background:transparent; color:var(--zw-secondary); font:inherit; font-size:12px; cursor:pointer; }
+body[data-zw] .zwrl-settings-row { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1.6fr) 74px auto; gap:8px; align-items:center; }
+body[data-zw] .zwrl-settings-row select, body[data-zw] .zwrl-settings-row input { min-height:30px; padding:4px 8px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-bg); color:var(--zw-text); font:inherit; font-size:12px; }
+body[data-zw] .zwrl-settings-row button { padding:3px 9px; border:1px solid var(--zw-line); border-radius:6px; background:transparent; color:var(--zw-secondary); font:inherit; font-size:12px; cursor:pointer; }
+body[data-zw] .zwrl-settings-actions { display:flex; gap:8px; justify-content:flex-end; }
+body[data-zw] .zwrl-settings-actions button { padding:5px 11px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-text); font:inherit; font-size:12px; cursor:pointer; }
+@media (max-width: 760px) {
+  body[data-zw] .zwrl-settings-row { grid-template-columns:minmax(0, 1fr); }
+}
+/* 页码勾选：按页的完成度着色，一眼能看出哪一片要补跑。 */
+/* 完成度比例条：三段叠在一条线上，宽度就是占比。 */
+body[data-zw] .zwrl-bar { display:flex; width:100%; height:3px; margin-top:5px; border-radius:2px; overflow:hidden; background:var(--zw-line); }
+body[data-zw] .zwrl-bar i { display:block; height:100%; }
+body[data-zw] .zwrl-bar i[data-kind="ok"] { background:#44856a; }
+body[data-zw] .zwrl-bar i[data-kind="partial"] { background:#b88a4a; }
+body[data-zw] .zwrl-bar i[data-kind="failed"] { background:var(--zw-danger); }
+/* 采样配额：三档并排，各自写清库里有多少可用。 */
+body[data-zw] .zwrl-quota { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:0; padding:8px 10px; border:1px solid var(--zw-line); border-radius:6px; min-width:0; }
+body[data-zw] .zwrl-quota legend { padding:0 4px; color:var(--zw-muted); font-size:11px; }
+body[data-zw] .zwrl-quota label { display:grid; gap:3px; min-width:0; }
+body[data-zw] .zwrl-quota label[data-kind="ok"] span { color:#44856a; }
+body[data-zw] .zwrl-quota label[data-kind="partial"] span { color:#b88a4a; }
+body[data-zw] .zwrl-quota label[data-kind="failed"] span { color:var(--zw-danger); }
+body[data-zw] .zwrl-quota small { color:var(--zw-muted); font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body[data-zw] .zwrl-quota input { width:100%; min-width:0; }
+body[data-zw] .zwrl-form-row { display:flex; gap:8px; }
+body[data-zw] .zwrl-form-row button { flex:1; padding:6px 12px; border:1px solid var(--zw-line); border-radius:6px; background:var(--zw-surface); color:var(--zw-text); font:inherit; font-size:12px; cursor:pointer; }
+body[data-zw] .zwrl-form-row .zwrl-primary { background:var(--zw-accent); color:var(--zw-on-accent); border-color:var(--zw-accent); font-weight:600; }
+body[data-zw] .zwrl-form-row button:disabled { opacity:.5; cursor:not-allowed; }
+/* 抽样计划：每层抽了多少、库存多少，写出来便于复盘。 */
+body[data-zw] .zwrl-plan { display:grid; gap:3px; margin:0; padding:0; list-style:none; }
+body[data-zw] .zwrl-plan li { display:flex; justify-content:space-between; gap:8px; padding:3px 6px; border-radius:4px; background:var(--zw-soft); color:var(--zw-secondary); font-size:11px; }
+body[data-zw] .zwrl-plan em { font-style:normal; font-variant-numeric:tabular-nums; }
+body[data-zw] .zwrl-list-action { padding:2px 8px; border:1px solid var(--zw-line); border-radius:5px; background:transparent; color:var(--zw-secondary); font:inherit; font-size:11px; cursor:pointer; }
+body[data-zw] .zwrl-hint { color:var(--zw-muted); font-size:10px; }
+/* 重放结果总览：三档计数 + 用时四矩 + 频率多边形。 */
+body[data-zw] .zwrl-summary { display:flex; flex-direction:column; gap:8px; padding:10px 12px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
+body[data-zw] .zwrl-outcomes { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+body[data-zw] .zwrl-outcomes div { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px; border-radius:6px; background:var(--zw-soft); }
+body[data-zw] .zwrl-outcomes strong { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+body[data-zw] .zwrl-outcomes span { color:var(--zw-muted); font-size:11px; }
+body[data-zw] .zwrl-outcomes div[data-kind="success"] strong { color:#44856a; }
+body[data-zw] .zwrl-outcomes div[data-kind="partial"] strong { color:#b88a4a; }
+body[data-zw] .zwrl-outcomes div[data-kind="failed"] strong { color:var(--zw-danger); }
+body[data-zw] .zwrl-moments { display:flex; flex-wrap:wrap; gap:6px 14px; color:var(--zw-secondary); font-size:11px; font-variant-numeric:tabular-nums; }
+body[data-zw] .zwrl-poly { display:grid; gap:4px; padding:8px 10px; border:1px solid var(--zw-line); border-radius:8px; background:var(--zw-surface); }
+body[data-zw] .zwrl-poly-legend { display:flex; gap:14px; font-size:11px; color:var(--zw-muted); }
+body[data-zw] .zwrl-poly-legend .ok { color:#44856a; }
+body[data-zw] .zwrl-poly-legend .partial { color:#b88a4a; }
+body[data-zw] .zwrl-poly-legend .failed { color:var(--zw-danger); }
+body[data-zw] .zwrl-poly svg { width:100%; height:auto; }
+body[data-zw] .zwrl-poly .axis { stroke:var(--zw-line); stroke-width:1; }
+body[data-zw] .zwrl-poly .grid { stroke:var(--zw-line); stroke-width:.5; opacity:.5; }
+body[data-zw] .zwrl-poly .tick { fill:var(--zw-muted); font-size:9px; }
+body[data-zw] .zwrl-poly .line { fill:none; stroke-width:2; stroke-linejoin:round; }
+body[data-zw] .zwrl-poly .line.success { stroke:#44856a; }
+body[data-zw] .zwrl-poly .line.partial { stroke:#b88a4a; }
+body[data-zw] .zwrl-poly .line.failed { stroke:var(--zw-danger); }

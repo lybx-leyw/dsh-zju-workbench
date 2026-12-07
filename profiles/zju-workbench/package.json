@@ -28,7 +28,8 @@
         "@lybx-leyw/dsh-zju-core-classroom-generate",
         "@lybx-leyw/dsh-zju-yonkik-skill",
         "@lybx-leyw/dsh-zju-yonkik-tool",
-        "@lybx-leyw/dsh-zju-yonkik-init"
+        "@lybx-leyw/dsh-zju-yonkik-init",
+        "@lybx-leyw/dsh-zju-test-lecture-rl"
       ],
       "patchReload": "live"
     }

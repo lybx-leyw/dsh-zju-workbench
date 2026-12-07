@@ -75,6 +75,7 @@ function discover() {
     'packages/source',
     'packages/tool',
     'packages/preset',
+    'packages/test',
   ];
   // 显式路径：**该目录本身就是包**（`package.json` 就在它下面）。
   // 注意这两类不能混在同一个循环里 —— 早先漏了这个区分，把

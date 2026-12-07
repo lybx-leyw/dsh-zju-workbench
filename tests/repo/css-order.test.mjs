@@ -67,6 +67,8 @@ test('真实仓库：读到的包就是声明了 CSS 的那几个（漏读会静
     //   login     → 包名 `@lybx-leyw/dsh-zju-source-login`
     //   netproxy  → 包名 `@lybx-leyw/dsh-zju-source-netproxy`
     //   ui-shared → 包名 `@lybx-leyw/dsh-zju-ui-shared`
+    // 重跑实验台的样式：与学习页同色板，单独一张表（按目录名排序，故在最前）。
+    'lecture_rl',
     'login',
     // 页面包全部迁到 `packages/client/page-*`：目录名即短名，按字典序排在后面。
     // `page-classroom` / `-play` / `-build` 都已归档 —— 产品侧不要独立的课堂页面。

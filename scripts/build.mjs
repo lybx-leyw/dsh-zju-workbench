@@ -58,6 +58,7 @@ export const CLIENT_PACKAGES = [
   'quiz',
   'page-paper',
   'page-study',
+  'lecture_rl',
 ];
 
 /**
