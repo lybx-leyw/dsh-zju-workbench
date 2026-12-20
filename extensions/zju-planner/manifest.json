@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "浙大选课 · 预备篮",
+  "version": "1.2.0",
+  "minimum_chrome_version": "111",
+  "description": "在本科教务选课页按课程加入预备篮，锁定候选班，比较冲突、早八、查老师评分和估算选中率。只读，不替你选退课。",
+  "permissions": ["storage"],
+  "host_permissions": ["https://chalaoshi.de/*", "https://dahua309.uk/*", "https://chalaoshi.xhuya.cn/*"],
+  "background": {"service_worker": "ratings.js"},
+  "content_scripts": [{
+    "matches": ["https://zdbk.zju.edu.cn/jwglxt/xsxk/zzxkghb_cxZzxkGhbIndex.html*"],
+    "js": ["solver.js", "bridge.js"], "css": ["bridge.css"], "all_frames": true, "run_at": "document_idle"
+  }],
+  "web_accessible_resources": [{"resources": ["panel.html"], "matches": ["https://zdbk.zju.edu.cn/*"]}]
+}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>预备选课篮</title><link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header>
+  <svg width="30" height="30" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="6" fill="#fff"/><path d="M8 10h20M8 17h9m5 0h6M8 24h4m6 0h10" stroke="#2b7fbd" stroke-width="3.5"/><path d="M17 17h5m-10 7h6" stroke="#fd9b00" stroke-width="3.5"/></svg>
+  <div class="grow"><h1 id="title">预备选课篮</h1><small id="term"></small></div>
+  <button id="back" hidden>返回篮子</button><button id="sync">同步教务</button><button id="close" aria-label="收起" title="收起 (Esc)">×</button>
+</header>
+<main id="basket">
+  <section id="summary"></section>
+  <section id="notices" aria-live="polite"></section>
+  <div id="courses"></div>
+  <details id="settings"><summary>排序与搜索设置</summary>
+    <div class="inset">
+      <label for="share"><b>综合分构成</b></label>
+      <div class="row blend"><span id="gradeLabel"></span><input id="share" type="range" min="0" max="100" step="5" value="50" aria-label="选中率占综合分的百分比"><span id="chanceLabel"></span></div>
+      <p>每门课默认按学分加权。选中率按余量与全部待定人数估算，拟报名再加自己。不是官方概率；已落实的班可手填 100%。冷热三档参考 MOTIS：≤33% 热门，≥67% 冷门。</p>
+      <p>先最小化总 IoU，再按以下顺序比较。点击箭头调整。</p>
+      <div id="rank"></div>
+      <div class="fields"><label>保留方案数 <input id="limit" type="number" min="1" max="500" value="50"></label><label>学期周数 <input id="weeks" type="number" min="2" max="40" value="16"></label></div>
+      <p>学期前半为春 / 秋，后半为夏 / 冬。按教务标注解析，不含节假日调课。早八、早十按课程门数计。</p>
+      <button id="reset">重置本学期预备篮与偏好</button>
+    </div>
+  </details>
+  <section class="rating"><label><input id="rate" type="checkbox"> 启用查老师评分</label><span id="rated"></span>
+    <p>仅将教师名用于查询查老师或备用站，结果本地缓存 24 小时。缺评不计分，同名请在班次里确认。</p>
+  </section>
+</main>
+<main id="wide" hidden>
+  <aside><div id="overview"></div><div id="list"></div></aside>
+  <article><div id="pick"></div><div id="warnings"></div><div id="tables"></div><div id="changes"></div></article>
+</main>
+<footer><span id="status" role="status">正在读取…</span><button id="show" hidden>查看结果</button><button id="run" class="primary" disabled>计算课表</button></footer>
+<script src="solver.js"></script><script src="panel.js"></script>
+</body></html>

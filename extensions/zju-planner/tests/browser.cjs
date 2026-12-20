@@ -1,0 +1,92 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const dir=path.resolve(__dirname,'..');
+const exe=process.env.TEST_CHROMIUM||path.join(process.env.LOCALAPPDATA||'', 'ms-playwright/chromium-1228/chrome-win64/chrome.exe');
+const base='https://zdbk.zju.edu.cn/jwglxt/xsxk/zzxkghb_cxZzxkGhb';
+const term='2026-2027-2';
+const names={ABC101:'实验设计',MAT201:'线性代数',HIS101:'中国近现代史',PHY101:'体育基础'};
+const row=(code,sec,jsxm,sksj)=>({kcdm:code,t_kcdm:code,kcmc:names[code],xkkh:`(${term})-${code}-000000${sec}-1`,xxq:'春夏',skdd:'测试教学楼 201',xf:'3.0',jsxm,sksj});
+const data={ABC101:[row('ABC101',1,'教师甲','周一第1,2节<br>周三第3,4节{单周}'),row('ABC101',2,'教师乙','周二第3,4节')],MAT201:[row('MAT201',1,'教师丙','周一第1,2节'),row('MAT201',2,'教师丁','周三第3,4节{双周}')],HIS101:[row('HIS101',1,'教师戊','周四第3,4,5节')],PHY101:[row('PHY101',1,'教师己','周五第9,10节'),row('PHY101',2,'教师庚','周四第9,10节')]};
+for(const rows of Object.values(data))for(const r of rows)Object.assign(r,{rs:'10/30',yxrs:'3~9',brs:'-1',grs:'-1'});
+data.MAT201[0].rs='2/30';
+const chosen=[data.ABC101[0],data.HIS101[0],...data.PHY101.map(r=>({...r,kcdm:'tykPP'}))];
+const html=`<!doctype html><meta charset="utf-8"><style>body{font:14px sans-serif;padding:35px;color:#334452;background:#eff3f5}.panel{margin:15px;width:800px;background:white;padding:12px}.panel-title{margin:6px}.kc_head{background:#d9edf7;padding:10px}table{width:100%}td{padding:8px;border-bottom:1px solid #eee}</style><h2>自主选课 · 模拟数据</h2><input type=hidden id=xn value=2026-2027><input type=hidden id=xq value=2><input type=hidden id=current_dl value=xk_1><div id=contentBox>${Object.entries(data).map(([code,rows])=>`<div class=panel><div class=kc_head onclick="window.expandCount++"><h3 class=panel-title><span class=kcmc>${code} <a>${names[code]}</a> <i>3</i> 学分</span></h3><input name=kcdm type=hidden value=${code}><input name=p_xkkh type=hidden value="T(${term})-${code}"></div><table class="table table-hover"><tbody>${rows.map(r=>`<tr class=body_tr data-kcdm=${code}><td class=xkkh hidden>${r.xkkh}</td><td class=jsxm><a>${r.jsxm}</a></td><td class=sksj>${r.sksj}</td><td class=rsxx>${r.rs}</td><td class=bxdd>3</td><td class=sydd>9</td><td class=an><button class=xuanke onclick="window.enrollCount++">选课</button></td></tr>`).join('')}</tbody></table></div>`).join('')}</div><script>window.expandCount=window.enrollCount=0</script>`;
+(async()=>{
+ const ctx=await chromium.launchPersistentContext('',{executablePath:fs.existsSync(exe)?exe:chromium.executablePath(),headless:true,args:[`--disable-extensions-except=${dir}`,`--load-extension=${dir}`],viewport:{width:1440,height:940}});
+ const log=[],errors=[];
+ try{
+  const page=await ctx.newPage();page.setDefaultTimeout(17000);
+  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')console.log('Page error:',m.text().slice(0,200))});
+  await ctx.route('**/*',route=>{
+    const req=route.request(),url=req.url();
+    if(url.startsWith('chrome-extension:'))return route.continue();
+    if(url.startsWith(base+'Index.html'))return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
+    if(url.endsWith('/favicon.ico'))return route.fulfill({status:204});
+    log.push(url);
+    if(url===base+'Choosed.html')return route.fulfill({json:chosen});
+    if(url===base+'JxbList.html')return route.fulfill({json:data[new URLSearchParams(req.postData()).get('kcdm')]});
+    return route.abort();
+  });
+  await page.goto(base+'Index.html?gnmkdm=N253530');await page.waitForLoadState('networkidle');
+  await page.locator('.zbp-add[data-code=MAT201]').click();
+  const f=page.frameLocator('#zbp-panel');await f.locator('#c-MAT201').waitFor();
+  await f.locator('#run:enabled').waitFor();assert.equal(await f.locator('.course').count(),4);
+  assert.equal(await page.locator('.zbp-add').count(),4);assert.equal(await page.evaluate(()=>window.expandCount),0);
+  const sw=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
+  await sw.evaluate(async names=>{
+    const values={};
+    for(const [i,name] of names.entries()){
+      const items=[{name,id:String(i+1),score:8+i/5,count:15+i,college:'示例学院',url:`https://chalaoshi.de/t/${i+1}/`}];
+      if(i===2)items.push({...items[0],id:'99',college:'第二学院',score:9.8});
+      values['zjuPlanner.rating.v1:'+encodeURIComponent(name)]={v:1,expiresAt:Date.now()+600000,items};
+    }
+    await chrome.storage.local.set(values);
+  },Object.values(data).flat().map(s=>s.jsxm));
+  await f.locator('#rate').check();await page.locator('.zbp-mark a').first().waitFor();
+  await f.locator('select[data-teacher="教师丙"]').selectOption('99');
+  await page.locator('.zbp-mark a').filter({hasText:'9.80'}).waitFor();
+  await f.locator('#rated').filter({hasText:'7/7'}).waitFor();
+  await page.locator('.zbp-chance').filter({hasText:'20%'}).waitFor();
+  assert.equal((await page.locator('.zbp-fab').innerText()).replace(/\s+/g,' '),'预备篮 4');
+  assert.equal(await page.locator('.zbp-fab').evaluate(el=>getComputedStyle(el).writingMode),'vertical-rl');
+  assert.equal(await page.locator('.zbp-fab').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(253, 155, 0)');
+  assert.equal(await f.locator('#c-MAT201 .heat').first().innerText(),'热门');
+  assert.equal(await f.locator('#c-MAT201 > summary').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(217, 237, 247)');
+  assert.match(await f.locator('#c-MAT201 > summary').evaluate(el=>getComputedStyle(el).fontFamily),/Helvetica|Arial|YaHei/i);
+  const weight=f.locator('[data-weight="MAT201"]'),manual=f.locator('[data-prob="MAT201"]').first();
+  assert.equal(await weight.inputValue(),'3');
+  await weight.fill('9');await weight.press('Enter');
+  await f.locator('#c-MAT201 .priority p').filter({hasText:'50%'}).waitFor();
+  await manual.fill('30');await manual.press('Enter');await page.locator('.zbp-chance').filter({hasText:'手填 30%'}).waitFor();
+  await manual.fill('');await manual.press('Enter');await page.locator('.zbp-chance').filter({hasText:'20%'}).waitFor();
+  await page.screenshot({path:path.join(__dirname,'basket.png')});
+  await f.locator('#run').click();await f.locator('#list .option').first().waitFor();
+  assert.match(await f.locator('#overview').innerText(),/零冲突 · 6 套/);
+  await f.locator('#pin').click();await f.locator('[data-index="1"]').click();assert.equal(await f.locator('.calendar').count(),2);
+  await f.locator('#week').selectOption('2');await f.locator('#pin').click();await f.locator('#week').selectOption('0');
+  await page.screenshot({path:path.join(__dirname,'schedule.png')});
+  await f.locator('#back').click();await f.locator('#c-MAT201 [data-lock]').first().check();
+  await f.locator('#c-ABC101 summary').click();await f.locator('#c-ABC101 [data-lock]').first().check();
+  await f.locator('#run').click();await f.locator('.alert').waitFor();
+  assert.match(await f.locator('.alert').innerText(),/周一 第1–2节/);assert.match(await f.locator('#overview').innerText(),/66\.67%/);
+  assert.match(await f.locator('#tables h3').innerText(),/加权选中率 60%/);
+  assert.match(await f.locator('.chance-cell').last().innerText(),/风险 −20.00 分/);
+  await page.screenshot({path:path.join(__dirname,'conflict.png')});
+  await f.locator('[data-locate]').last().click();await page.locator('tr.zbp-hit').waitFor();
+  assert.equal(await page.evaluate(()=>window.enrollCount),0);
+  await page.reload();await page.locator('.zbp-fab').waitFor();await page.screenshot({path:path.join(__dirname,'fab.png')});await page.locator('.zbp-fab').click();await f.locator('#c-MAT201 > summary').waitFor();await f.locator('#run:enabled').waitFor();
+  assert.equal(await f.locator('[data-lock]:checked').count(),2);
+  await f.locator('#settings > summary').click();await f.locator('[data-rank="1"][data-d="-1"]').click();
+  await f.locator('#rank .row').first().getByText('综合分高',{exact:false}).waitFor();
+  assert.equal(await weight.inputValue(),'9');
+  await f.locator('#share').press('ArrowRight');await f.locator('#chanceLabel').filter({hasText:'55%'}).waitFor();
+  await f.locator('#c-MAT201 summary').click();await f.locator('[data-default="MAT201"]').click();
+  await f.locator('#c-MAT201 .priority p').filter({hasText:'25%'}).waitFor();
+  await page.evaluate(()=>{document.querySelector('#contentBox').innerHTML='<div class="panel"><div class="kc_head"><h3><span class="kcmc">XYZ999 <a>切换标签测试</a> <i>2</i> 学分</span></h3><input name="kcdm" type="hidden" value="XYZ999"><input name="p_xkkh" type="hidden" value="T(2026-2027-2)-XYZ999"></div></div>'});
+  await page.locator('.zbp-add[data-code=XYZ999]').waitFor();
+  assert.match(await page.locator('.zbp-add[data-code=XYZ999]').innerText(),/加入预备篮/);
+  assert.deepEqual(errors,[]);assert(log.every(x=>x===base+'Choosed.html'||x===base+'JxbList.html'));
+  console.log('PASS MV3 · import/PE dedup, add, 6 feasible plans, compare, week, locks, min IoU, locate, reload, ordering; requests:',log.length);
+ }catch(e){const page=ctx.pages().at(-1);console.error('Captured errors',errors,'frames',page.frames().map(f=>f.url()));for(const f of page.frames())console.error((await f.locator('body').innerText({timeout:1000}).catch(()=>'' )).slice(-400));throw e}
+ finally{await ctx.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

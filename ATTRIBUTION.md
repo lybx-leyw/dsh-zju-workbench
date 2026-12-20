@@ -69,6 +69,10 @@
   | 全部写操作（选课、报名、预约、发帖、发信、提交作业等） | **归 `packages/tool/*`**（按 D17 读写分层），不在 `source/*` |
   **未采纳**其 TypeScript + 编译步骤、30+ 子插件粒度、`module.json` 与 CLI 双入口、以及微信/钉钉本机聊天记录读取（超出校园数据源范畴且有隐私面）。
 
+- [zju-teacher-rating-helper](https://github.com/liupilot/zju-teacher-rating-helper) · MIT（已核对 GitHub LICENSE）· 参考提交 `b6eecd3f6efc25fe751abe0abe39320e87977c23`。参考其「在教务选课页注入评分标记、同名教师按学院确认」的交互思路；`extensions/zju-planner/` 的页面注入、评分查询与缓存均为独立实现，未复制其代码或资源。
+- [Lazuli](https://github.com/ADSR1042/Lazuli) · GPL-3.0（已核对 GitHub LICENSE）· 参考提交 `8dfc4b4d7fa7669c1a892f863952828d4d3d3b1a`。仅参考其「按余量与待定人数估算选上难度（几人争一个名额）」的算法思路；未复制其代码，`extensions/zju-planner/` 使用独立实现的余量/待定模型与本地缓存。
+- [ZJU-MOTIS](https://github.com/xi2p/ZJU-MOTIS) · MIT（已核对 GitHub LICENSE）· 参考提交 `d5309c00386d5bf9db1a628ee91bd98fbd0c11b2`。仅参考其将选上概率分为热门/普通/冷门（1/3、2/3 分界）的产品思路与多准则比较方式；未复制其代码。本扩展保留绝对选中率，未采用其同课内 min–max 归一化。
+
 ## 运行时依赖的第三方插件
 
 以下项目以 npm 依赖形式引入，按各自协议使用，未复制其源码到本仓库：

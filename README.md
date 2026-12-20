@@ -78,6 +78,7 @@ YONKIK 知识库填内容的流程：
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库根的贡献入口，正文在 [docs/contributing/CONTRIBUTING.md](docs/contributing/CONTRIBUTING.md)：安装 Node/npm/Git、开发环境准备、Owner 机制、贡献方式 |
 | [AGENTS.md](AGENTS.md) | 仓库根的 AI 约定入口，正文在 [docs/contributing/AGENTS.md](docs/contributing/AGENTS.md)：共享仓库、开工前检查、文件归属、第三方来源、提交与推送 |
 | [docs/contributing/OWNERS](docs/contributing/OWNERS) | 协作材料目录的负责人声明 |
+| [extensions/zju-planner](extensions/zju-planner/README.md) | 独立 Chrome / Edge 扩展「浙大选课 · 预备篮」：教务页原生风格、查老师评分、估算选中率与 Top-K 课表比较 |
 | [ATTRIBUTION.md](ATTRIBUTION.md) | 参考或移植第三方项目时的来源与许可说明 |
 | [LICENSING.md](LICENSING.md) | **授权**：非 vendor 包默认 GPL-3.0-or-later，例外与上游 MIT 归属逐条列明 |
 | [docs/dependency-graph.html](docs/dependency-graph.html) | 插件依赖图（静态存档；运行时的活图在「插件」页） |
@@ -119,6 +120,7 @@ packages/
   preset/    Agent preset：决定一次会话里装配哪些工具
   radar/     生态扫描的候选骨架（隔离区，不参与产品构建）
   vendor/    需要改动的上游副本（隔离区，各自走自己的协议）
+extensions/ 独立的浏览器扩展（Chrome / Edge，不参与 DSH profile 构建）
 profiles/    DSH profile 模板（产品装配层）
 scripts/     构建、启动、校验与一次性工具
 tests/       分层组织的测试（core / client / source / tool / repo / scripts）
